@@ -18,18 +18,22 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const usuario = await requerirAdmin();
-  const [notificaciones, almacenCookies, resumenCrm] = await Promise.all([
-    obtenerNotificaciones(10).catch(() => ({ notificaciones: [], noLeidas: 0 })),
-    cookies(),
-    obtenerResumenCrm().catch(() => null),
-  ]);
+  // Todo en paralelo: la base está lejos del servidor y cada consulta en serie suma su viaje.
+  const [notificaciones, almacenCookies, resumenCrm, documentosPorRevisar, cuotasVencidas] =
+    await Promise.all([
+      obtenerNotificaciones(10).catch(() => ({ notificaciones: [], noLeidas: 0 })),
+      cookies(),
+      obtenerResumenCrm().catch(() => null),
+      contarDocumentosPorRevisar().catch(() => 0),
+      contarCuotasVencidas().catch(() => 0),
+    ]);
   // Contadores rojos del menú, como en Kommo.
   const contadores = {
     chat: resumenCrm?.sinResponderChat ?? 0,
     correo: resumenCrm?.sinResponderCorreo ?? 0,
     tareas: resumenCrm?.tareasVencidas ?? 0,
-    documentos: await contarDocumentosPorRevisar().catch(() => 0),
-    pagos: await contarCuotasVencidas().catch(() => 0),
+    documentos: documentosPorRevisar,
+    pagos: cuotasVencidas,
   };
   // Minimizado y tamaño del menú lateral: se leen aquí para no parpadear al recargar.
   const preferenciaMenu = leerPreferenciaMenu(almacenCookies.get(COOKIE_MENU_ADMIN)?.value);
