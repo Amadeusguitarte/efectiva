@@ -102,8 +102,21 @@ describe("calcularDiagnostico: caso de referencia del Excel", () => {
       tarifa: 2_200_000,
       descuento: 500_000,
       valor: 1_700_000,
+      cuotas: 1,
+      valorCuota: 1_700_000,
     });
     expect(r.gastosProceso).toBe(372_000);
+    expect(r.costoProceso).toBe(10_652_000);
+  });
+
+  it("divide el centro de conciliación en pagos mensuales", () => {
+    const r = calcularDiagnostico({ ...casoExcel, cuotasCentroConciliacion: 3 });
+    expect(r.centroConciliacion).toMatchObject({
+      valor: 1_700_000,
+      cuotas: 3,
+      valorCuota: 566_667,
+    });
+    // El costo total no cambia: solo se reparte el pago.
     expect(r.costoProceso).toBe(10_652_000);
   });
 

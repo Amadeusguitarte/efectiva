@@ -2,14 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { requerirAdmin } from "@/lib/auth/sesion";
-import { obtenerDiagnosticoCliente } from "@/lib/datos/diagnostico";
-import { obtenerRedaccionPropuesta } from "@/lib/datos/redaccion";
-import {
-  construirContenidoPropuesta,
-  nombreArchivoPropuesta,
-  REDACCION_VACIA,
-} from "@/lib/propuestas/contenido";
-import { renderizarPropuestaPdf } from "@/lib/propuestas/pdf/documento";
+import { generarPdfPropuesta } from "@/lib/datos/propuesta-ia";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +14,9 @@ function respuestaTexto(mensaje: string, status: number) {
 }
 
 /**
- * Propuesta legal en PDF, generada al momento con la matriz de diagnóstico y la redacción del
- * equipo. Solo para administradores; se muestra en el navegador (`inline`) para revisarla y
- * descargarla.
+ * Propuesta legal en PDF, generada al momento con la matriz de diagnóstico, la redacción del
+ * equipo (o la sugerida por la IA) y la firma. Solo para administradores; se muestra en el
+ * navegador (`inline`) para revisarla antes de entregarla.
  */
 export async function GET(
   _request: NextRequest,
@@ -34,31 +27,13 @@ export async function GET(
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) return respuestaTexto("Cliente no encontrado.", 404);
 
-  const [diagnostico, redaccion] = await Promise.all([
-    obtenerDiagnosticoCliente(id),
-    obtenerRedaccionPropuesta(id),
-  ]);
-  if (!diagnostico) return respuestaTexto("Cliente no encontrado.", 404);
-  if (!diagnostico.existe) {
-    return respuestaTexto("Primero registra la matriz de diagnóstico del cliente.", 409);
-  }
+  const generado = await generarPdfPropuesta(id);
+  if (!generado.ok) return respuestaTexto(generado.mensaje, generado.status);
 
-  const contenido = construirContenidoPropuesta(
-    diagnostico.datosPropuesta,
-    redaccion?.redaccion ?? REDACCION_VACIA,
-  );
-  if (contenido.errores.length > 0) {
-    return respuestaTexto(
-      `La matriz tiene errores por resolver antes de generar la propuesta:\n- ${contenido.errores.join("\n- ")}`,
-      409,
-    );
-  }
-
-  const pdf = await renderizarPropuestaPdf(contenido);
-  return new NextResponse(pdf, {
+  return new NextResponse(generado.pdf, {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="${nombreArchivoPropuesta(diagnostico.cliente.nombre)}"`,
+      "Content-Disposition": `inline; filename="${generado.nombreArchivo}"`,
       "Cache-Control": "no-store",
     },
   });

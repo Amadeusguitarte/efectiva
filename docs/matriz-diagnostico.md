@@ -83,10 +83,12 @@ El botón «Cambiar de cliente», junto al enlace de regreso a la ficha en el en
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | Datos del cliente       | Nombre, documento, correo, teléfono y ciudad (expediente); ocupación, estado civil, ingresos y gastos mensuales, bienes | Diagnóstico Cliente, «Datos del cliente»   |
 | Obligaciones            | Acreedor, concepto, capital, intereses y otros, mora, días de mora, descuento de nómina, tipo de garantía, clase        | Diagnóstico Cliente, tabla de obligaciones |
-| Servicio y honorarios   | Tipo de servicio, % de honorarios, cuotas, requiere centro de conciliación, descuento del centro                        | Diagnóstico Cliente, «Indicadores»         |
+| Servicio y honorarios   | Tipo de servicio, % de honorarios, cuotas, requiere centro de conciliación, descuento del centro, pagos del centro      | Diagnóstico Cliente, «Indicadores»         |
 | Notas para la propuesta | Observaciones jurídicas, situación y urgencia, objetivo del cliente                                                     | Diagnóstico Cliente, columnas K a M        |
 
 Los catálogos (clases, moras, garantías, tipos de servicio, estados civiles) están en `src/lib/diagnostico/catalogos.ts`, con la guía de prelación de créditos de la hoja oculta «Guía 5 Clases».
+
+«Pagos del centro» (columna `diagnosticos.cuotas_centro_conciliacion`, migración `20261215100000_propuesta_ia.sql`) es la cantidad de pagos mensuales en que el cliente cancela el centro de conciliación; se deshabilita cuando el centro no se cobra. Mientras la migración no esté aplicada, la matriz se lee con 1 pago.
 
 ## Qué se calcula
 
@@ -103,9 +105,11 @@ Todo lo calcula `calcularDiagnostico()` en `src/lib/diagnostico/calcular.ts`. Es
 | Valor de la cuota        | honorarios ÷ cuotas (redondeado al peso)                                                                                                              |
 | Tarifa del centro        | Según el rango de pasivo (tabla en `parametros.ts`); se aplica la fila con el mayor «desde» que no supere el pasivo                                   |
 | Valor del centro         | tarifa − descuento (nunca negativo)                                                                                                                   |
+| Pago del centro          | valor del centro ÷ pagos del centro (1 a 24, por defecto 1; redondeado al peso). No cambia el costo del proceso                                       |
 | ¿Se cobra el centro?     | Siempre en acuerdo de pago y acuerdo de pago bilateral; en liquidación patrimonial solo si «requiere centro» está marcado; sin tipo de servicio, no   |
 | Gastos del proceso       | fijos + (por obligación × número de obligaciones)                                                                                                     |
 | Costo del proceso        | honorarios + gastos del proceso + valor del centro (si se cobra)                                                                                      |
+| Primer pago              | primera cuota de honorarios + primer pago del centro (si se cobra). Aparece en «Datos para la propuesta» y en el punto 4 de la propuesta              |
 
 Los acreedores se comparan sin tildes, mayúsculas ni espacios repetidos: «Banco Ágil» y «banco agil» cuentan como uno solo.
 

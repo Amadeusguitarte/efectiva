@@ -91,7 +91,7 @@ describe("etapas y ajustes iniciales", () => {
     const ajustes = await e.consultar<{ clave: string }>(
       "select clave from public.crm_ajustes order by clave",
     );
-    expect(ajustes.map((a) => a.clave)).toEqual(["correo", "ia", "whatsapp"]);
+    expect(ajustes.map((a) => a.clave)).toEqual(["correo", "ia", "propuesta", "whatsapp"]);
     const cuentas = await e.consultar<{ estado: string }>("select estado from public.wa_cuentas");
     expect(cuentas).toEqual([{ estado: "desconectado" }]);
   });

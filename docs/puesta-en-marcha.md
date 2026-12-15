@@ -14,6 +14,11 @@ Aplica **todas** las migraciones de `supabase/migrations/`, en orden alfabético
 | `20260919120000_matriz_diagnostico.sql`  | Matriz de diagnóstico: `diagnosticos`, `obligaciones` y la función `guardar_diagnostico`        |
 | `20260923120000_redaccion_propuesta.sql` | Propuesta legal en PDF: `propuesta_redacciones` (textos ajustados por el equipo)                |
 | `20260925120000_crm.sql`                 | CRM: etapas, casos, mensajes, tareas, historial, notificaciones, ajustes y cuenta de WhatsApp   |
+| `20261215100000_propuesta_ia.sql`        | Propuesta con IA: prompt y firma (bucket `configuracion`), pagos del centro y redacción con IA  |
+| `20261215110000_documentos_cliente.sql`  | Documentos del cliente: requisitos, archivos y bucket `documentos-clientes`                     |
+| `20261215120000_pagos_honorarios.sql`    | Pagos: planes, cuotas, pagos recibidos, flujo de caja, ajustes y bucket `soportes-pago`         |
+
+Después de aplicar `20261215100000_propuesta_ia.sql`, pega el prompt oficial de la propuesta en _Panel → Configuración → IA → Propuestas_ (no se guarda en el repositorio, que es público) y carga allí la firma de la abogada.
 
 Cada pull request que cambie el esquema añade un archivo nuevo; nunca se edita uno ya aplicado.
 

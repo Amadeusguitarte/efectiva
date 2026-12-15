@@ -30,19 +30,23 @@ const ANCHO_PAGINA = 595.28; // A4 en puntos
 const ALTO_ENCABEZADO = (ANCHO_PAGINA * ENCABEZADO_PROPUESTA.alto) / ENCABEZADO_PROPUESTA.ancho;
 const ALTO_PIE = (ANCHO_PAGINA * PIE_PROPUESTA.alto) / PIE_PROPUESTA.ancho;
 
-const AZUL_TABLA = "#3B7DD8";
-const BORDE_TABLA = "#9DB4D3";
-const TINTA = "#111111";
+// Medidas tomadas de la propuesta de ejemplo del equipo (Word exportado a PDF, A4).
+const AZUL_TABLA = "#4472C4";
+const BORDE_TABLA = "#808080";
+const TINTA = "#000000";
 const NEGRITA = "Helvetica-Bold";
+/** Parte visible del pie: la plantilla muestra solo la franja superior de la imagen. */
+const PIE_VISIBLE = 60;
 
 const estilos = StyleSheet.create({
   pagina: {
-    paddingTop: ALTO_ENCABEZADO + 24,
-    paddingBottom: ALTO_PIE + 18,
-    paddingHorizontal: 64,
+    paddingTop: ALTO_ENCABEZADO + 26,
+    paddingBottom: PIE_VISIBLE + 28,
+    paddingLeft: 72,
+    paddingRight: 68,
     fontFamily: "Helvetica",
-    fontSize: 10.5,
-    lineHeight: 1.4,
+    fontSize: 10.6,
+    lineHeight: 1.13,
     color: TINTA,
   },
   encabezado: {
@@ -52,7 +56,13 @@ const estilos = StyleSheet.create({
     width: ANCHO_PAGINA,
     height: ALTO_ENCABEZADO,
   },
-  pie: { position: "absolute", bottom: 0, left: 0, width: ANCHO_PAGINA, height: ALTO_PIE },
+  pie: {
+    position: "absolute",
+    bottom: PIE_VISIBLE - ALTO_PIE,
+    left: 0,
+    width: ANCHO_PAGINA,
+    height: ALTO_PIE,
+  },
   pieImagen: { position: "absolute", top: 0, left: 0, width: ANCHO_PAGINA, height: ALTO_PIE },
   pieTexto: {
     position: "absolute",
@@ -60,30 +70,52 @@ const estilos = StyleSheet.create({
     right: 0,
     textAlign: "center",
     color: "#FFFFFF",
-    fontSize: 8.5,
+    fontSize: 9.1,
+    lineHeight: 1,
   },
-  titulo: { fontFamily: NEGRITA, fontSize: 12, textAlign: "center", marginBottom: 22 },
-  fecha: { marginBottom: 20 },
+  titulo: {
+    fontFamily: NEGRITA,
+    fontSize: 12,
+    textAlign: "center",
+    marginTop: 16,
+    marginBottom: 34,
+  },
+  fecha: { fontSize: 11, marginBottom: 36 },
+  destinatario: { fontFamily: NEGRITA, fontSize: 11, marginBottom: 6 },
   negrita: { fontFamily: NEGRITA },
-  saludo: { marginBottom: 14 },
-  parrafo: { textAlign: "justify", marginBottom: 7 },
-  seccion: { fontFamily: NEGRITA, fontSize: 11.5, marginTop: 10, marginBottom: 6 },
-  subrayado: { textDecoration: "underline" },
-  tabla: {
+  saludo: { fontSize: 12, marginTop: 2, marginBottom: 34 },
+  /** Textos variables (los redacta el equipo o la IA). */
+  parrafo: { textAlign: "justify", marginBottom: 6 },
+  /** Textos fijos de la plantilla. */
+  parrafoFijo: { textAlign: "justify", fontSize: 11, lineHeight: 1.32, marginBottom: 8 },
+  parrafoGrande: { textAlign: "justify", fontSize: 12, lineHeight: 1.33, marginBottom: 8 },
+  seccion: {
+    fontFamily: NEGRITA,
+    fontSize: 12,
+    lineHeight: 1.13,
     marginTop: 4,
-    marginBottom: 10,
-    borderTopWidth: 0.6,
-    borderLeftWidth: 0.6,
+    marginBottom: 6,
+  },
+  subrayado: { textDecoration: "underline" },
+  /** La plantilla deja una línea en blanco entre estos párrafos. */
+  separado: { marginBottom: 20 },
+  tabla: {
+    marginTop: 6,
+    marginBottom: 18,
+    marginHorizontal: 26,
+    borderTopWidth: 0.5,
+    borderLeftWidth: 0.5,
     borderColor: BORDE_TABLA,
   },
   fila: { flexDirection: "row" },
   celda: {
-    paddingVertical: 3,
-    paddingHorizontal: 3,
-    fontSize: 8.5,
+    paddingVertical: 1.5,
+    paddingHorizontal: 2,
+    fontSize: 7.9,
+    lineHeight: 1.1,
     textAlign: "center",
-    borderRightWidth: 0.6,
-    borderBottomWidth: 0.6,
+    borderRightWidth: 0.5,
+    borderBottomWidth: 0.5,
     borderColor: BORDE_TABLA,
     justifyContent: "center",
   },
@@ -91,10 +123,20 @@ const estilos = StyleSheet.create({
     backgroundColor: AZUL_TABLA,
     color: "#FFFFFF",
     fontFamily: NEGRITA,
-    fontSize: 8,
+    paddingVertical: 3,
   },
-  ruta: { fontSize: 9, marginBottom: 3 },
-  firma: { marginTop: 44 },
+  ruta: { fontSize: 9.1, lineHeight: 1.1, marginBottom: 6.5 },
+  cierre: { fontSize: 12, lineHeight: 1.33 },
+  firmaEspacio: { height: 58 },
+  firmaImagen: {
+    height: 54,
+    maxWidth: 200,
+    objectFit: "contain",
+    objectPositionX: 0,
+    marginTop: 2,
+    marginBottom: 2,
+  },
+  firmaLinea: { fontSize: 12, lineHeight: 1.75 },
   alerta: {
     borderWidth: 1,
     borderColor: "#B91C1C",
@@ -107,33 +149,78 @@ const estilos = StyleSheet.create({
 });
 
 const COLUMNAS: { titulo: string; ancho: string }[] = [
-  { titulo: "CLASE", ancho: "12%" },
-  { titulo: "ACREEDOR", ancho: "21%" },
+  { titulo: "CLASE", ancho: "13.6%" },
+  { titulo: "ACREEDOR", ancho: "17.7%" },
   { titulo: "CONCEPTO", ancho: "22%" },
-  { titulo: "VR. ADEUDADO", ancho: "16%" },
-  { titulo: "TIPO DE GARANTÍA", ancho: "17%" },
-  { titulo: "MORA", ancho: "12%" },
+  { titulo: "VR. ADEUDADO", ancho: "16.9%" },
+  { titulo: "TIPO DE GARANTÍA", ancho: "17.7%" },
+  { titulo: "MORA", ancho: "12.1%" },
 ];
 
-/** Devuelve el texto con las frases indicadas en negrita. */
-function resaltar(texto: string, frases: readonly string[] = FRASES_EN_NEGRITA) {
-  const patron = new RegExp(
-    `(${frases.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`,
-  );
-  return texto.split(patron).map((parte, indice) =>
-    frases.includes(parte) ? (
-      <Text key={indice} style={estilos.negrita}>
-        {parte}
-      </Text>
-    ) : (
-      parte
-    ),
+/**
+ * Devuelve el texto con negritas: lo marcado entre dos asteriscos (`**$1.066.000**`, como lo
+ * escriben la IA y el equipo) y las frases fijas que la plantilla resalta.
+ */
+export function resaltar(texto: string, frases: readonly string[] = FRASES_EN_NEGRITA) {
+  const escapar = (f: string) => f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const patron = new RegExp(`(\\*\\*[^*]+?\\*\\*|${frases.map(escapar).join("|")})`);
+  return texto
+    .split(patron)
+    .filter((parte) => parte !== "")
+    .map((parte, indice) => {
+      const marcada = /^\*\*[^*]+\*\*$/.test(parte);
+      if (!marcada && !frases.includes(parte)) return parte.replace(/\*\*/g, "");
+      return (
+        <Text key={indice} style={estilos.negrita}>
+          {marcada ? parte.slice(2, -2) : parte}
+        </Text>
+      );
+    });
+}
+
+type Tamano = "variable" | "fijo" | "grande";
+
+const ESTILO_PARRAFO = {
+  variable: estilos.parrafo,
+  fijo: estilos.parrafoFijo,
+  grande: estilos.parrafoGrande,
+} as const;
+
+function Parrafo({
+  children,
+  tamano = "variable",
+  separado = false,
+}: {
+  children: React.ReactNode;
+  tamano?: Tamano;
+  separado?: boolean;
+}) {
+  return (
+    <Text style={separado ? [ESTILO_PARRAFO[tamano], estilos.separado] : ESTILO_PARRAFO[tamano]}>
+      {children}
+    </Text>
   );
 }
 
-function Parrafo({ children }: { children: React.ReactNode }) {
-  return <Text style={estilos.parrafo}>{children}</Text>;
+/** Párrafos con sus negritas. Los variables (equipo o IA) van en letra algo menor, como en la plantilla. */
+function Parrafos({
+  textos,
+  tamano,
+  separados = false,
+}: {
+  textos: readonly string[];
+  tamano?: Tamano;
+  separados?: boolean;
+}) {
+  return textos.map((parrafo, indice) => (
+    <Parrafo key={indice} tamano={tamano} separado={separados && indice < textos.length - 1}>
+      {resaltar(parrafo)}
+    </Parrafo>
+  ));
 }
+
+/** Firma escaneada de la abogada (PNG o JPG del bucket privado «configuracion»). */
+export type FirmaPropuesta = { data: Buffer; format: "png" | "jpg" };
 
 function Seccion({ numero, titulo }: { numero: number; titulo: string }) {
   return (
@@ -183,7 +270,13 @@ function TablaAcreencias({ contenido }: { contenido: ContenidoPropuesta }) {
   );
 }
 
-export function DocumentoPropuesta({ contenido: c }: { contenido: ContenidoPropuesta }) {
+export function DocumentoPropuesta({
+  contenido: c,
+  firma = null,
+}: {
+  contenido: ContenidoPropuesta;
+  firma?: FirmaPropuesta | null;
+}) {
   return (
     <Document
       title={`Propuesta legal - ${c.nombreCliente}`}
@@ -195,11 +288,9 @@ export function DocumentoPropuesta({ contenido: c }: { contenido: ContenidoPropu
         <Image fixed src={ENCABEZADO_PROPUESTA.uri} style={estilos.encabezado} />
         <View fixed style={estilos.pie}>
           <Image src={PIE_PROPUESTA.uri} style={estilos.pieImagen} />
-          <Text style={[estilos.pieTexto, { top: ALTO_PIE * 0.14 }]}>
-            Tel: {c.membrete.telefonos}
-          </Text>
-          <Text style={[estilos.pieTexto, { top: ALTO_PIE * 0.3 }]}>Email: {c.membrete.email}</Text>
-          <Text style={[estilos.pieTexto, { top: ALTO_PIE * 0.66 }]}>{c.membrete.direccion}</Text>
+          <Text style={[estilos.pieTexto, { top: 8 }]}>Tel: {c.membrete.telefonos}</Text>
+          <Text style={[estilos.pieTexto, { top: 20 }]}>Email: {c.membrete.email}</Text>
+          <Text style={[estilos.pieTexto, { top: 45 }]}>{c.membrete.direccion}</Text>
         </View>
 
         {c.errores.length > 0 ? (
@@ -213,61 +304,52 @@ export function DocumentoPropuesta({ contenido: c }: { contenido: ContenidoPropu
 
         <Text style={estilos.titulo}>{c.titulo}</Text>
         <Text style={estilos.fecha}>{c.lugarYFecha}</Text>
-        <Text style={estilos.negrita}>{c.tratamiento}</Text>
-        <Text style={estilos.negrita}>{c.nombreCliente}</Text>
+        <Text style={estilos.destinatario}>{c.tratamiento}</Text>
+        <Text style={estilos.destinatario}>{c.nombreCliente}</Text>
         <Text style={estilos.saludo}>{c.saludo}</Text>
-        <Parrafo>{c.introduccion}</Parrafo>
+        <Parrafo tamano="grande" separado>
+          {c.introduccion}
+        </Parrafo>
 
         <Seccion numero={1} titulo={TITULOS_SECCIONES.situacionEconomica} />
-        {c.situacionEconomica.map((parrafo, indice) => (
-          <Parrafo key={indice}>{parrafo}</Parrafo>
-        ))}
+        <Parrafos textos={c.situacionEconomica} />
         <Parrafo>{c.pasivo}</Parrafo>
         <TablaAcreencias contenido={c} />
-        {c.analisisAcreencias.map((parrafo, indice) => (
-          <Parrafo key={indice}>{parrafo}</Parrafo>
-        ))}
+        <Parrafos textos={c.analisisAcreencias} />
 
         <Seccion numero={2} titulo={TITULOS_SECCIONES.situacionLegal} />
-        {c.situacionLegal.map((parrafo, indice) => (
-          <Parrafo key={indice}>{parrafo}</Parrafo>
-        ))}
+        <Parrafos textos={c.situacionLegal} />
 
         <Seccion numero={3} titulo={TITULOS_SECCIONES.recomendacion} />
-        {c.recomendacion.map((parrafo, indice) => (
-          <Parrafo key={indice}>{parrafo}</Parrafo>
-        ))}
-        <Parrafo>{resaltar(c.parrafoFijoRecomendacion)}</Parrafo>
+        <Parrafos textos={c.recomendacion} />
+        <Parrafo tamano="fijo">{resaltar(c.parrafoFijoRecomendacion)}</Parrafo>
 
         <Seccion numero={4} titulo={TITULOS_SECCIONES.honorarios} />
-        {c.honorarios.map((parrafo, indice) => (
-          <Parrafo key={indice}>{parrafo}</Parrafo>
-        ))}
+        <Parrafos textos={c.honorarios} />
 
         <Seccion numero={5} titulo={TITULOS_SECCIONES.gestion} />
-        {c.gestion.map((parrafo, indice) => (
-          <Parrafo key={indice}>{parrafo}</Parrafo>
-        ))}
+        <Parrafos textos={c.gestion} tamano="fijo" separados />
 
         <Seccion numero={6} titulo={TITULOS_SECCIONES.idoneidad} />
-        {c.idoneidad.parrafos.map((parrafo, indice) => (
-          <Parrafo key={indice}>{resaltar(parrafo)}</Parrafo>
-        ))}
+        <Parrafos textos={c.idoneidad.parrafos} tamano="fijo" />
         {c.idoneidad.rutaConsulta.map((linea, indice) => (
           <Text key={indice} style={estilos.ruta}>
             {linea}
           </Text>
         ))}
-        {c.idoneidad.cierre.map((parrafo, indice) => (
-          <Parrafo key={indice}>{resaltar(parrafo)}</Parrafo>
-        ))}
+        <Parrafos textos={c.idoneidad.cierre} tamano="grande" separados />
 
-        <Parrafo>{c.despedida}</Parrafo>
-        <Text>{c.cordialmente}</Text>
-        <View style={estilos.firma} wrap={false}>
-          <Text style={estilos.negrita}>{c.firma.nombre}</Text>
-          <Text>{c.firma.cargo}</Text>
-          <Text style={estilos.negrita}>{c.firma.empresa}</Text>
+        <View wrap={false}>
+          <Text style={estilos.cierre}>{c.despedida}</Text>
+          <Text style={[estilos.cierre, { marginTop: 6 }]}>{c.cordialmente}</Text>
+          {firma ? (
+            <Image src={firma} style={estilos.firmaImagen} />
+          ) : (
+            <View style={estilos.firmaEspacio} />
+          )}
+          <Text style={[estilos.firmaLinea, estilos.negrita]}>{c.firma.nombre}</Text>
+          <Text style={estilos.firmaLinea}>{c.firma.cargo}</Text>
+          <Text style={[estilos.firmaLinea, estilos.negrita]}>{c.firma.empresa}</Text>
         </View>
       </Page>
     </Document>
@@ -277,7 +359,8 @@ export function DocumentoPropuesta({ contenido: c }: { contenido: ContenidoPropu
 /** Genera el PDF y lo devuelve como bytes listos para la respuesta HTTP. */
 export async function renderizarPropuestaPdf(
   contenido: ContenidoPropuesta,
+  firma: FirmaPropuesta | null = null,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const buffer = await renderToBuffer(<DocumentoPropuesta contenido={contenido} />);
+  const buffer = await renderToBuffer(<DocumentoPropuesta contenido={contenido} firma={firma} />);
   return new Uint8Array(buffer);
 }

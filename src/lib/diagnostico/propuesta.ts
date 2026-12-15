@@ -67,6 +67,11 @@ export type DatosPropuesta = {
     requiereCentroConciliacion: boolean;
     /** Valor neto del centro (tarifa menos descuento); 0 si no aplica. */
     valorCentroConciliacion: number;
+    /** Pagos mensuales del centro y valor de cada uno; 0 si no aplica. */
+    cuotasCentroConciliacion: number;
+    valorCuotaCentro: number;
+    /** Primer pago con que se inicia el proceso: primera cuota de honorarios + primer pago del centro. */
+    pagoInicial: number;
   };
   alertas: Alerta[];
   /** Sin alertas de nivel "error": la propuesta puede redactarse. */
@@ -131,6 +136,10 @@ export function construirDatosPropuesta(
       valorCuota: honorarios.valorCuota,
       requiereCentroConciliacion: centroConciliacion.aplica,
       valorCentroConciliacion: centroConciliacion.aplica ? centroConciliacion.valor : 0,
+      cuotasCentroConciliacion: centroConciliacion.aplica ? centroConciliacion.cuotas : 0,
+      valorCuotaCentro: centroConciliacion.aplica ? centroConciliacion.valorCuota : 0,
+      pagoInicial:
+        honorarios.valorCuota + (centroConciliacion.aplica ? centroConciliacion.valorCuota : 0),
     },
     alertas: resultado.alertas,
     listaParaPropuesta: !resultado.alertas.some((a) => a.nivel === "error"),
@@ -193,7 +202,12 @@ export function datosPropuestaComoTexto(datos: DatosPropuesta): string {
   if (contrato.requiereCentroConciliacion) {
     lineas.push(
       `Valor del centro de conciliación: ${formatearPesos(contrato.valorCentroConciliacion)}`,
+      `Pagos mensuales del centro de conciliación: ${contrato.cuotasCentroConciliacion}`,
+      `Valor de cada pago del centro: ${formatearPesos(contrato.valorCuotaCentro)}`,
+      `Primer pago para iniciar el proceso: ${formatearPesos(contrato.pagoInicial)} (primera cuota de honorarios de ${formatearPesos(contrato.valorCuota)} + primer pago del centro de ${formatearPesos(contrato.valorCuotaCentro)})`,
     );
+  } else {
+    lineas.push(`Primer pago para iniciar el proceso: ${formatearPesos(contrato.pagoInicial)}`);
   }
   return lineas.join("\n");
 }

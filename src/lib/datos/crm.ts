@@ -642,8 +642,14 @@ export type ConfiguracionIaResuelta =
   | { ok: true; config: ConfiguracionIA; aplicarEtapaSugerida: boolean }
   | { ok: false; mensaje: string };
 
-/** Configuración de IA lista para usar (clave descifrada). Solo en el servidor. */
-export async function obtenerConfiguracionIA(): Promise<ConfiguracionIaResuelta> {
+/**
+ * Configuración de IA lista para usar (clave descifrada). Solo en el servidor.
+ * `exigirActivo: false` la entrega aunque el análisis del CRM esté apagado: la propuesta usa las
+ * mismas credenciales con su propio interruptor (Configuración → IA → Propuestas).
+ */
+export async function obtenerConfiguracionIA({
+  exigirActivo = true,
+}: { exigirActivo?: boolean } = {}): Promise<ConfiguracionIaResuelta> {
   await requerirAdmin();
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -653,7 +659,7 @@ export async function obtenerConfiguracionIA(): Promise<ConfiguracionIaResuelta>
     .maybeSingle();
   if (error) throw error;
   const ajustes = leerAjustesIa(data ?? undefined);
-  if (!ajustes.activo) {
+  if (exigirActivo && !ajustes.activo) {
     return { ok: false, mensaje: "La IA está desactivada. Actívala en Configuración → IA." };
   }
   if (!data?.secreto) {

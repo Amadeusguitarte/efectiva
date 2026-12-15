@@ -12,6 +12,69 @@ export type Database = {
   };
   public: {
     Tables: {
+      caja_movimientos: {
+        Row: {
+          categoria: string;
+          comprobante_nombre: string | null;
+          comprobante_path: string | null;
+          concepto: string;
+          created_at: string;
+          fecha: string;
+          id: string;
+          nota: string | null;
+          pago_id: string | null;
+          registrado_por: string | null;
+          tipo: Database["public"]["Enums"]["tipo_movimiento_caja"];
+          updated_at: string;
+          valor: number;
+        };
+        Insert: {
+          categoria?: string;
+          comprobante_nombre?: string | null;
+          comprobante_path?: string | null;
+          concepto: string;
+          created_at?: string;
+          fecha: string;
+          id?: string;
+          nota?: string | null;
+          pago_id?: string | null;
+          registrado_por?: string | null;
+          tipo: Database["public"]["Enums"]["tipo_movimiento_caja"];
+          updated_at?: string;
+          valor: number;
+        };
+        Update: {
+          categoria?: string;
+          comprobante_nombre?: string | null;
+          comprobante_path?: string | null;
+          concepto?: string;
+          created_at?: string;
+          fecha?: string;
+          id?: string;
+          nota?: string | null;
+          pago_id?: string | null;
+          registrado_por?: string | null;
+          tipo?: Database["public"]["Enums"]["tipo_movimiento_caja"];
+          updated_at?: string;
+          valor?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "caja_movimientos_pago_id_fkey";
+            columns: ["pago_id"];
+            isOneToOne: true;
+            referencedRelation: "pagos_recibidos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "caja_movimientos_registrado_por_fkey";
+            columns: ["registrado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       clientes: {
         Row: {
           ciudad: string | null;
@@ -500,6 +563,7 @@ export type Database = {
           bienes: string | null;
           cliente_id: string;
           created_at: string;
+          cuotas_centro_conciliacion: number;
           cuotas_honorarios: number;
           descuento_centro_conciliacion: number;
           estado_civil: Database["public"]["Enums"]["estado_civil"] | null;
@@ -520,6 +584,7 @@ export type Database = {
           bienes?: string | null;
           cliente_id: string;
           created_at?: string;
+          cuotas_centro_conciliacion?: number;
           cuotas_honorarios?: number;
           descuento_centro_conciliacion?: number;
           estado_civil?: Database["public"]["Enums"]["estado_civil"] | null;
@@ -540,6 +605,7 @@ export type Database = {
           bienes?: string | null;
           cliente_id?: string;
           created_at?: string;
+          cuotas_centro_conciliacion?: number;
           cuotas_honorarios?: number;
           descuento_centro_conciliacion?: number;
           estado_civil?: Database["public"]["Enums"]["estado_civil"] | null;
@@ -568,6 +634,146 @@ export type Database = {
             columns: ["cliente_id"];
             isOneToOne: true;
             referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      documentos_archivos: {
+        Row: {
+          cliente_id: string;
+          created_at: string;
+          documento_id: string;
+          id: string;
+          nombre_original: string;
+          ruta: string;
+          subido_por: string | null;
+          tamano: number;
+          tipo_mime: string;
+        };
+        Insert: {
+          cliente_id?: string;
+          created_at?: string;
+          documento_id: string;
+          id?: string;
+          nombre_original: string;
+          ruta: string;
+          subido_por?: string | null;
+          tamano: number;
+          tipo_mime: string;
+        };
+        Update: {
+          cliente_id?: string;
+          created_at?: string;
+          documento_id?: string;
+          id?: string;
+          nombre_original?: string;
+          ruta?: string;
+          subido_por?: string | null;
+          tamano?: number;
+          tipo_mime?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documentos_archivos_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_archivos_documento_id_fkey";
+            columns: ["documento_id"];
+            isOneToOne: false;
+            referencedRelation: "documentos_requeridos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_archivos_subido_por_fkey";
+            columns: ["subido_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      documentos_requeridos: {
+        Row: {
+          cargado_at: string | null;
+          cliente_id: string;
+          created_at: string;
+          creado_por: string | null;
+          estado: Database["public"]["Enums"]["estado_documento"];
+          id: string;
+          instrucciones: string | null;
+          motivo_rechazo: string | null;
+          nombre: string;
+          obligatorio: boolean;
+          orden: number;
+          origen: string;
+          referencia: string | null;
+          revisado_at: string | null;
+          revisado_por: string | null;
+          tipo: string;
+          updated_at: string;
+        };
+        Insert: {
+          cargado_at?: string | null;
+          cliente_id: string;
+          created_at?: string;
+          creado_por?: string | null;
+          estado?: Database["public"]["Enums"]["estado_documento"];
+          id?: string;
+          instrucciones?: string | null;
+          motivo_rechazo?: string | null;
+          nombre: string;
+          obligatorio?: boolean;
+          orden?: number;
+          origen?: string;
+          referencia?: string | null;
+          revisado_at?: string | null;
+          revisado_por?: string | null;
+          tipo: string;
+          updated_at?: string;
+        };
+        Update: {
+          cargado_at?: string | null;
+          cliente_id?: string;
+          created_at?: string;
+          creado_por?: string | null;
+          estado?: Database["public"]["Enums"]["estado_documento"];
+          id?: string;
+          instrucciones?: string | null;
+          motivo_rechazo?: string | null;
+          nombre?: string;
+          obligatorio?: boolean;
+          orden?: number;
+          origen?: string;
+          referencia?: string | null;
+          revisado_at?: string | null;
+          revisado_por?: string | null;
+          tipo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documentos_requeridos_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_requeridos_creado_por_fkey";
+            columns: ["creado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_requeridos_revisado_por_fkey";
+            columns: ["revisado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
             referencedColumns: ["id"];
           },
         ];
@@ -670,6 +876,224 @@ export type Database = {
           },
         ];
       };
+      pagos_ajustes: {
+        Row: {
+          actualizado_por: string | null;
+          dias_aviso: number;
+          id: boolean;
+          medios_pago: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          actualizado_por?: string | null;
+          dias_aviso?: number;
+          id?: boolean;
+          medios_pago?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          actualizado_por?: string | null;
+          dias_aviso?: number;
+          id?: boolean;
+          medios_pago?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pagos_ajustes_actualizado_por_fkey";
+            columns: ["actualizado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pagos_cuotas: {
+        Row: {
+          concepto: Database["public"]["Enums"]["concepto_cuota"];
+          created_at: string;
+          etiqueta: string;
+          id: string;
+          nota: string | null;
+          orden: number;
+          plan_id: string;
+          updated_at: string;
+          valor: number;
+          vencimiento: string;
+        };
+        Insert: {
+          concepto?: Database["public"]["Enums"]["concepto_cuota"];
+          created_at?: string;
+          etiqueta: string;
+          id?: string;
+          nota?: string | null;
+          orden: number;
+          plan_id: string;
+          updated_at?: string;
+          valor: number;
+          vencimiento: string;
+        };
+        Update: {
+          concepto?: Database["public"]["Enums"]["concepto_cuota"];
+          created_at?: string;
+          etiqueta?: string;
+          id?: string;
+          nota?: string | null;
+          orden?: number;
+          plan_id?: string;
+          updated_at?: string;
+          valor?: number;
+          vencimiento?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pagos_cuotas_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "pagos_planes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pagos_planes: {
+        Row: {
+          actualizado_por: string | null;
+          cliente_id: string;
+          created_at: string;
+          cuota_inicial: number;
+          dia_pago: number;
+          estado: Database["public"]["Enums"]["estado_plan_pago"];
+          fecha_ingreso: string;
+          id: string;
+          notas: string | null;
+          numero_cuotas: number;
+          primer_vencimiento: string;
+          updated_at: string;
+          valor_contrato: number;
+          valor_cuota: number;
+          valor_ultima_cuota: number | null;
+        };
+        Insert: {
+          actualizado_por?: string | null;
+          cliente_id: string;
+          created_at?: string;
+          cuota_inicial?: number;
+          dia_pago: number;
+          estado?: Database["public"]["Enums"]["estado_plan_pago"];
+          fecha_ingreso: string;
+          id?: string;
+          notas?: string | null;
+          numero_cuotas: number;
+          primer_vencimiento: string;
+          updated_at?: string;
+          valor_contrato: number;
+          valor_cuota: number;
+          valor_ultima_cuota?: number | null;
+        };
+        Update: {
+          actualizado_por?: string | null;
+          cliente_id?: string;
+          created_at?: string;
+          cuota_inicial?: number;
+          dia_pago?: number;
+          estado?: Database["public"]["Enums"]["estado_plan_pago"];
+          fecha_ingreso?: string;
+          id?: string;
+          notas?: string | null;
+          numero_cuotas?: number;
+          primer_vencimiento?: string;
+          updated_at?: string;
+          valor_contrato?: number;
+          valor_cuota?: number;
+          valor_ultima_cuota?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pagos_planes_actualizado_por_fkey";
+            columns: ["actualizado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pagos_planes_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: true;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pagos_recibidos: {
+        Row: {
+          cliente_id: string;
+          created_at: string;
+          fecha: string;
+          id: string;
+          medio: Database["public"]["Enums"]["medio_pago"];
+          nota: string | null;
+          plan_id: string;
+          referencia: string | null;
+          registrado_por: string | null;
+          soporte_nombre: string | null;
+          soporte_path: string | null;
+          updated_at: string;
+          valor: number;
+        };
+        Insert: {
+          cliente_id: string;
+          created_at?: string;
+          fecha: string;
+          id?: string;
+          medio?: Database["public"]["Enums"]["medio_pago"];
+          nota?: string | null;
+          plan_id: string;
+          referencia?: string | null;
+          registrado_por?: string | null;
+          soporte_nombre?: string | null;
+          soporte_path?: string | null;
+          updated_at?: string;
+          valor: number;
+        };
+        Update: {
+          cliente_id?: string;
+          created_at?: string;
+          fecha?: string;
+          id?: string;
+          medio?: Database["public"]["Enums"]["medio_pago"];
+          nota?: string | null;
+          plan_id?: string;
+          referencia?: string | null;
+          registrado_por?: string | null;
+          soporte_nombre?: string | null;
+          soporte_path?: string | null;
+          updated_at?: string;
+          valor?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pagos_recibidos_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pagos_recibidos_plan_id_cliente_id_fkey";
+            columns: ["plan_id", "cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "pagos_planes";
+            referencedColumns: ["id", "cliente_id"];
+          },
+          {
+            foreignKeyName: "pagos_recibidos_registrado_por_fkey";
+            columns: ["registrado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       perfiles: {
         Row: {
           avatar_url: string | null;
@@ -748,10 +1172,20 @@ export type Database = {
       propuesta_redacciones: {
         Row: {
           actualizado_por: string | null;
+          analisis_acreencias: string | null;
           cliente_id: string;
           created_at: string;
+          equipo_actualizado_at: string | null;
           honorarios: string | null;
           id: string;
+          ia_error: string | null;
+          ia_estado: string | null;
+          ia_huella: string | null;
+          ia_modelo: string | null;
+          ia_proveedor: string | null;
+          ia_redactada_at: string | null;
+          ia_solicitada_at: string | null;
+          ia_textos: Json | null;
           recomendacion: string | null;
           situacion_economica: string | null;
           situacion_legal: string | null;
@@ -760,10 +1194,20 @@ export type Database = {
         };
         Insert: {
           actualizado_por?: string | null;
+          analisis_acreencias?: string | null;
           cliente_id: string;
           created_at?: string;
+          equipo_actualizado_at?: string | null;
           honorarios?: string | null;
           id?: string;
+          ia_error?: string | null;
+          ia_estado?: string | null;
+          ia_huella?: string | null;
+          ia_modelo?: string | null;
+          ia_proveedor?: string | null;
+          ia_redactada_at?: string | null;
+          ia_solicitada_at?: string | null;
+          ia_textos?: Json | null;
           recomendacion?: string | null;
           situacion_economica?: string | null;
           situacion_legal?: string | null;
@@ -772,10 +1216,20 @@ export type Database = {
         };
         Update: {
           actualizado_por?: string | null;
+          analisis_acreencias?: string | null;
           cliente_id?: string;
           created_at?: string;
+          equipo_actualizado_at?: string | null;
           honorarios?: string | null;
           id?: string;
+          ia_error?: string | null;
+          ia_estado?: string | null;
+          ia_huella?: string | null;
+          ia_modelo?: string | null;
+          ia_proveedor?: string | null;
+          ia_redactada_at?: string | null;
+          ia_solicitada_at?: string | null;
+          ia_textos?: Json | null;
           recomendacion?: string | null;
           situacion_economica?: string | null;
           situacion_legal?: string | null;
@@ -960,9 +1414,15 @@ export type Database = {
         };
         Returns: { id: string; propuesta_en_diagnostico: boolean }[];
       };
+      guardar_plan_pagos: {
+        Args: { p_cliente_id: string; p_plan?: Json | null; p_cuotas?: Json | null };
+        Returns: string;
+      };
+      reservar_redaccion_ia: { Args: { p_cliente_id: string; p_huella: string }; Returns: boolean };
     };
     Enums: {
       clase_credito: "primera" | "segunda" | "tercera" | "cuarta" | "quinta" | "por_verificar";
+      concepto_cuota: "honorarios" | "centro_conciliacion" | "otro";
       crm_canal: "whatsapp" | "correo";
       crm_cierre: "ganado" | "perdido";
       crm_direccion: "entrada" | "salida";
@@ -982,6 +1442,8 @@ export type Database = {
         | "datos";
       crm_tipo_tarea: "documentos" | "recontacto" | "seguimiento" | "otra";
       estado_civil: "soltero" | "casado" | "union_libre" | "divorciado" | "viudo";
+      estado_documento: "pendiente" | "cargado" | "aprobado" | "rechazado";
+      estado_plan_pago: "activo" | "pagado" | "cancelado";
       estado_propuesta:
         | "pendiente"
         | "requiere_informacion"
@@ -990,10 +1452,12 @@ export type Database = {
         | "verificando"
         | "finalizada"
         | "cancelada";
+      medio_pago: "nequi" | "bancolombia" | "banco_bogota" | "efectivo" | "transferencia" | "otro";
       mora_obligacion: "al_dia" | "menos_90_dias" | "mas_90_dias";
       rol_usuario: "admin" | "cliente";
       tipo_documento: "CC" | "CE" | "PA" | "PPT";
       tipo_garantia: "sin_garantia" | "garantia_mobiliaria" | "hipoteca" | "otra_verificar";
+      tipo_movimiento_caja: "ingreso" | "gasto";
       tipo_servicio: "liquidacion_patrimonial" | "acuerdo_pago" | "acuerdo_pago_bilateral";
       tratamiento_cliente: "senor" | "senora";
       wa_estado: "desconectado" | "qr" | "conectando" | "conectado" | "error";

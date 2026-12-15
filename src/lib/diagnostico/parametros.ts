@@ -24,6 +24,7 @@ export type ParametrosDiagnostico = {
     porcentajePorDefecto: number;
     cuotasMaximas: number;
   };
+  centroConciliacion: { cuotasMaximas: number };
   gastosProceso: { fijos: number; porObligacion: number };
   tarifasCentroConciliacion: readonly TarifaCentroConciliacion[];
 };
@@ -47,6 +48,11 @@ export const PARAMETROS_DIAGNOSTICO: ParametrosDiagnostico = {
     porcentajePorDefecto: 5,
     // Debe coincidir con el check de cuotas_honorarios en la migración de la matriz.
     cuotasMaximas: 60,
+  },
+
+  centroConciliacion: {
+    // Debe coincidir con el check de cuotas_centro_conciliacion (migración de la propuesta con IA).
+    cuotasMaximas: 24,
   },
 
   /**

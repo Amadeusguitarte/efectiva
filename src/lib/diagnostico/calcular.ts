@@ -49,6 +49,8 @@ export type DiagnosticoEntrada = {
   cuotasHonorarios: number;
   requiereCentroConciliacion: boolean;
   descuentoCentroConciliacion: number;
+  /** Pagos mensuales en que se divide el valor del centro de conciliación. */
+  cuotasCentroConciliacion: number;
   observacionesJuridicas: string | null;
   situacionUrgencia: string | null;
   objetivoCliente: string | null;
@@ -114,6 +116,9 @@ export type ResultadoDiagnostico = {
     descuento: number;
     /** Tarifa menos descuento (nunca negativo). */
     valor: number;
+    /** Pagos mensuales del centro y valor de cada uno. */
+    cuotas: number;
+    valorCuota: number;
   };
   gastosProceso: number;
   costoProceso: number;
@@ -251,12 +256,16 @@ export function calcularDiagnostico(
     (entrada.tipoServicio === "liquidacion_patrimonial" && entrada.requiereCentroConciliacion);
   const tarifa = tarifaCentroConciliacion(pasivoTotal, parametros.tarifasCentroConciliacion);
   const descuento = entrada.descuentoCentroConciliacion;
+  const valorCentro = Math.max(0, tarifa.valor - descuento);
+  const cuotasCentro = Math.max(1, Math.trunc(entrada.cuotasCentroConciliacion ?? 1));
   const centroConciliacion = {
     obligatorio,
     aplica,
     tarifa: tarifa.valor,
     descuento,
-    valor: Math.max(0, tarifa.valor - descuento),
+    valor: valorCentro,
+    cuotas: cuotasCentro,
+    valorCuota: redondearPesos(valorCentro / cuotasCentro),
   };
 
   // --- Gastos y costo total del proceso ------------------------------------------------------
@@ -350,6 +359,7 @@ export function diagnosticoVacio(): DiagnosticoEntrada {
     cuotasHonorarios: 1,
     requiereCentroConciliacion: false,
     descuentoCentroConciliacion: 0,
+    cuotasCentroConciliacion: 1,
     observacionesJuridicas: null,
     situacionUrgencia: null,
     objetivoCliente: null,

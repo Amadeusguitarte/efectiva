@@ -10,6 +10,8 @@ import { FormularioEstadoPropuesta } from "@/components/admin/formulario-estado-
 import { NotasInternas } from "@/components/admin/notas-internas";
 import { SubirDocumento } from "@/components/admin/subir-documento";
 import { TarjetaDiagnostico } from "@/components/diagnostico/tarjeta-diagnostico";
+import { SeccionDocumentosCliente } from "@/components/documentos/seccion-documentos-cliente";
+import { TarjetaPagosFicha } from "@/components/pagos/tarjeta-pagos-ficha";
 import { EncabezadoPagina } from "@/components/plataforma/encabezado-pagina";
 import { EstadoBadge } from "@/components/propuestas/estado-badge";
 import { HistorialPropuesta } from "@/components/propuestas/historial-propuesta";
@@ -113,14 +115,14 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
                 <div className="grid gap-0.5">
                   <p className="font-medium">Propuesta legal en PDF</p>
                   <p className="text-sm text-muted-foreground">
-                    Con el formato oficial, a partir de la matriz de diagnóstico y la redacción del
-                    equipo.
+                    La IA la redacta con el prompt oficial a partir de la matriz; revísala y
+                    entrégala al cliente en un clic.
                   </p>
                 </div>
                 <Button asChild>
                   <Link href={`/admin/clientes/${cliente.id}/propuesta` as Route}>
                     <FileDown />
-                    Generar propuesta en PDF
+                    Revisar y entregar
                   </Link>
                 </Button>
               </div>
@@ -145,6 +147,10 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
           </Card>
 
           <TarjetaDiagnostico diagnostico={diagnostico} />
+
+          <SeccionDocumentosCliente clienteId={cliente.id} />
+
+          <TarjetaPagosFicha clienteId={cliente.id} />
 
           <Card>
             <CardHeader>

@@ -3,11 +3,13 @@
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 
 import type { EstadoAccion } from "@/lib/acciones";
 import { requerirAdmin } from "@/lib/auth/sesion";
 import { buscarClientesParaMatriz } from "@/lib/datos/diagnostico";
+import { redactarPropuestaConIA } from "@/lib/datos/propuesta-ia";
 import {
   filaDiagnostico,
   filasObligaciones,
@@ -74,6 +76,23 @@ function errorDuplicado(error: { code?: string; message: string }): EstadoAccion
 }
 
 /**
+ * Con la redacción automática activa, la IA redacta la propuesta en segundo plano después de
+ * responder (si los datos cambiaron y la matriz no tiene errores; la función lo comprueba).
+ */
+function redactarPropuestaEnSegundoPlano(clienteId: string) {
+  after(async () => {
+    try {
+      await redactarPropuestaConIA(clienteId);
+    } catch (error) {
+      console.error(
+        "Redacción automática de la propuesta:",
+        error instanceof Error ? error.message : error,
+      );
+    }
+  });
+}
+
+/**
  * Guarda la matriz de un cliente existente junto con sus datos (nombre, correo, documento,
  * teléfono y ciudad), que se diligencian en la misma tarjeta «Datos del cliente».
  */
@@ -107,6 +126,7 @@ export async function guardarDiagnostico(
   revalidatePath(`/admin/clientes/${clienteId}`, "layout");
   revalidatePath("/admin", "layout");
   if (guardado.propuestaEnDiagnostico) revalidatePath("/portal");
+  redactarPropuestaEnSegundoPlano(clienteId);
 
   return {
     ok: true,
@@ -155,6 +175,7 @@ export async function crearClienteConMatriz(
 
   revalidatePath("/admin", "layout");
   if (guardado.propuestaEnDiagnostico) revalidatePath("/portal");
+  redactarPropuestaEnSegundoPlano(cliente.id);
   redirect(`/admin/clientes/${cliente.id}/diagnostico?creado=1` as Route);
 }
 

@@ -162,6 +162,19 @@ describe("llamada al proveedor", () => {
     expect(await probarConexionIA({ ...config, proveedor: "openai" }, fetchImpl)).toBe("OK");
     expect(cuerpo.max_completion_tokens).toBe(20);
     expect(cuerpo.max_tokens).toBeUndefined();
+    expect(cuerpo.temperature).toBe(0);
+  });
+
+  it("no envía temperatura a Claude (los modelos actuales la rechazan)", async () => {
+    let cuerpo: Record<string, unknown> = {};
+    const fetchImpl: typeof fetch = async (_url, init) => {
+      cuerpo = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return new Response(JSON.stringify({ choices: [{ message: { content: "OK" } }] }));
+    };
+    const claude = { proveedor: "anthropic" as const, modelo: "claude-opus-5-5", apiKey: "k" };
+    expect(await probarConexionIA(claude, fetchImpl)).toBe("OK");
+    expect(cuerpo.temperature).toBeUndefined();
+    expect(cuerpo.max_tokens).toBe(20);
   });
 
   it("explica los errores habituales", async () => {

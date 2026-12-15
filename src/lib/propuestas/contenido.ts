@@ -22,6 +22,7 @@ export const INFO_TRATAMIENTO: Record<Tratamiento, { titulo: string; articulo: s
 
 export const CAMPOS_REDACCION = [
   "situacionEconomica",
+  "analisisAcreencias",
   "situacionLegal",
   "recomendacion",
   "honorarios",
@@ -36,6 +37,7 @@ export type RedaccionPropuesta = Record<CampoRedaccion, string | null> & {
 export const REDACCION_VACIA: RedaccionPropuesta = {
   tratamiento: "senor",
   situacionEconomica: null,
+  analisisAcreencias: null,
   situacionLegal: null,
   recomendacion: null,
   honorarios: null,
@@ -93,7 +95,7 @@ const PALABRAS_MINUSCULA = new Set([
   "von",
 ]);
 
-/** "JOSE JOAQUIN RUIZ ROJAS" -> "Jose Joaquin Ruiz Rojas". */
+/** "MARIO ANDRES SUAREZ PENA" -> "Mario Andres Suarez Pena". */
 export function nombrePropio(nombre: string): string {
   return nombre
     .trim()
@@ -379,11 +381,35 @@ function redactarHonorarios(datos: DatosPropuesta): string {
       ? `El pago podrá realizarse en ${c.cuotasHonorarios} cuotas de ${formatearPesos(c.valorCuota)} cada una.`
       : "El pago se realizará en una sola cuota.";
   const honorarios = `Los honorarios profesionales corresponden a ${formatearPesos(c.valorHonorarios)}, equivalentes al ${formatearPorcentajeHonorarios(c.porcentajeHonorarios)} del pasivo reportado. ${cuotas}`;
+  const pagosCentro =
+    c.cuotasCentroConciliacion > 1
+      ? `, que se cancelará en ${c.cuotasCentroConciliacion} pagos mensuales de ${formatearPesos(c.valorCuotaCentro)}`
+      : "";
   const centro = c.requiereCentroConciliacion
-    ? `Para el trámite se requiere Centro de Conciliación, cuyo valor registrado es de ${formatearPesos(c.valorCentroConciliacion)}; corresponde a un costo adicional asociado al trámite.`
+    ? `Para el trámite se requiere Centro de Conciliación, cuyo valor registrado es de ${formatearPesos(c.valorCentroConciliacion)}${pagosCentro}; corresponde a un costo adicional asociado al trámite.`
     : "La vía escogida es la justicia ordinaria, por lo que no se genera costo de Centro de Conciliación. Esto representa un ahorro económico, aunque el trámite puede ser considerablemente más lento.";
-  const total = `El costo total estimado del proceso, de acuerdo con la información registrada en la matriz, corresponde a ${formatearPesos(c.costoProceso)}.`;
-  return [honorarios, centro, total].join("\n\n");
+  const total = `El costo total estimado del proceso, de acuerdo con la información registrada en la matriz, corresponde a ${negrita(formatearPesos(c.costoProceso))}.`;
+  const bloques = [honorarios, centro, total];
+  if (c.requiereCentroConciliacion) {
+    bloques.push(
+      `De acuerdo con lo conversado, el proceso se iniciaría con el primer pago de la cuota de los honorarios del abogado por ${negrita(formatearPesos(c.valorCuota))} y el primer pago del Centro de Conciliación por ${negrita(formatearPesos(c.valorCuotaCentro))}, para un total de ${negrita(formatearPesos(c.pagoInicial))}.`,
+    );
+  } else if (c.cuotasHonorarios > 1) {
+    bloques.push(
+      `De acuerdo con lo conversado, el proceso se iniciaría con el primer pago de la cuota de los honorarios del abogado por ${negrita(formatearPesos(c.valorCuota))}.`,
+    );
+  }
+  return bloques.join("\n\n");
+}
+
+/** Marca de negrita que entiende el PDF (`**texto**`). El equipo también puede usarla. */
+export function negrita(texto: string): string {
+  return `**${texto}**`;
+}
+
+/** Quita las marcas de negrita, para comparar o mostrar texto plano. */
+export function sinMarcas(texto: string): string {
+  return texto.replace(/\*\*/g, "");
 }
 
 /** Borrador automático de los puntos que el equipo puede ajustar. */
@@ -393,6 +419,7 @@ export function redactarBorrador(
 ): BorradorPropuesta {
   return {
     situacionEconomica: redactarSituacionEconomica(datos, tratamiento),
+    analisisAcreencias: `${fraseMora(datos)} ${fraseElegibilidad(datos)}`,
     situacionLegal: redactarSituacionLegal(datos),
     recomendacion: redactarRecomendacion(datos),
     honorarios: redactarHonorarios(datos),
@@ -408,13 +435,18 @@ export function esTextoSugerido(texto: string | null, borrador: string): boolean
 // Contenido completo
 // ---------------------------------------------------------------------------
 
+/**
+ * Propuesta completa. Cada texto variable sale de lo que guardó el equipo o, si no lo ha
+ * editado, del texto sugerido: el de la IA cuando está vigente (`sugeridos`) o el borrador
+ * automático.
+ */
 export function construirContenidoPropuesta(
   datos: DatosPropuesta,
   redaccion: RedaccionPropuesta = REDACCION_VACIA,
   fecha: Date = new Date(),
+  sugeridos: BorradorPropuesta = redactarBorrador(datos, redaccion.tratamiento),
 ): ContenidoPropuesta {
-  const borrador = redactarBorrador(datos, redaccion.tratamiento);
-  const texto = (campo: CampoRedaccion) => redaccion[campo]?.trim() || borrador[campo];
+  const texto = (campo: CampoRedaccion) => redaccion[campo]?.trim() || sugeridos[campo];
 
   return {
     titulo: fijos.TITULO_PROPUESTA,
@@ -427,7 +459,7 @@ export function construirContenidoPropuesta(
     pasivo: `De acuerdo con la información suministrada, su pasivo total asciende a ${formatearPesos(datos.pasivoTotal)}. ${fijos.FRASE_DEUDAS}`,
     acreencias: datos.acreencias,
     pasivoTotal: datos.pasivoTotal,
-    analisisAcreencias: [`${fraseMora(datos)} ${fraseElegibilidad(datos)}`],
+    analisisAcreencias: parrafos(texto("analisisAcreencias")),
     situacionLegal: parrafos(texto("situacionLegal")),
     recomendacion: parrafos(texto("recomendacion")),
     parrafoFijoRecomendacion: fijos.PARRAFO_FIJO_RECOMENDACION,
@@ -446,7 +478,7 @@ export function construirContenidoPropuesta(
       empresa: siteConfig.name.toUpperCase(),
     },
     membrete: {
-      telefonos: siteConfig.letterhead.phones.join("   "),
+      telefonos: siteConfig.letterhead.phones.join("  "),
       email: siteConfig.letterhead.email,
       direccion: siteConfig.letterhead.address,
     },
@@ -454,7 +486,7 @@ export function construirContenidoPropuesta(
   };
 }
 
-/** "José Joaquín Ruiz Rojas" -> "Propuesta-Jose-Joaquin-Ruiz-Rojas.pdf" (solo ASCII, apto para cabeceras). */
+/** "Mario Andrés Suárez Peña" -> "Propuesta-Mario-Andres-Suarez-Pena.pdf" (solo ASCII, apto para cabeceras). */
 export function nombreArchivoPropuesta(nombreCliente: string): string {
   const base = nombreCliente
     .normalize("NFD")

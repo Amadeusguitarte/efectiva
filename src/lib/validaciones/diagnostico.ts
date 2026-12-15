@@ -70,6 +70,15 @@ export const diagnosticoSchema = z.object({
     ),
   requiereCentroConciliacion: z.boolean(),
   descuentoCentroConciliacion: pesos,
+  cuotasCentroConciliacion: z
+    .number("Escribe el número de pagos.")
+    .int("Debe ser un número entero.")
+    .min(1, "Mínimo 1 pago.")
+    .max(
+      PARAMETROS_DIAGNOSTICO.centroConciliacion.cuotasMaximas,
+      `Máximo ${PARAMETROS_DIAGNOSTICO.centroConciliacion.cuotasMaximas} pagos.`,
+    )
+    .default(1),
   observacionesJuridicas: textoOpcional(5000),
   situacionUrgencia: textoOpcional(5000),
   objetivoCliente: textoOpcional(5000),

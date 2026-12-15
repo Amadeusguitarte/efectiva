@@ -213,10 +213,18 @@ export function DatosPropuesta({
               )}
             </FilaDato>
             {contrato.requiereCentroConciliacion ? (
-              <FilaDato etiqueta="Valor del centro de conciliación">
-                {formatearPesos(contrato.valorCentroConciliacion)}
-              </FilaDato>
+              <>
+                <FilaDato etiqueta="Valor del centro de conciliación">
+                  {formatearPesos(contrato.valorCentroConciliacion)}
+                </FilaDato>
+                <FilaDato etiqueta="Pagos del centro">
+                  {`${contrato.cuotasCentroConciliacion} × ${formatearPesos(contrato.valorCuotaCentro)}`}
+                </FilaDato>
+              </>
             ) : null}
+            <FilaDato etiqueta="Primer pago para iniciar" destacado>
+              {formatearPesos(contrato.pagoInicial)}
+            </FilaDato>
           </dl>
         </TarjetaMatriz>
 

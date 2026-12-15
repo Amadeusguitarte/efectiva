@@ -83,6 +83,7 @@ export function filaDiagnostico(datos: DiagnosticoValidado): Record<string, Json
     cuotas_honorarios: datos.cuotasHonorarios,
     requiere_centro_conciliacion: datos.requiereCentroConciliacion,
     descuento_centro_conciliacion: datos.descuentoCentroConciliacion,
+    cuotas_centro_conciliacion: datos.cuotasCentroConciliacion,
     observaciones_juridicas: datos.observacionesJuridicas,
     situacion_urgencia: datos.situacionUrgencia,
     objetivo_cliente: datos.objetivoCliente,

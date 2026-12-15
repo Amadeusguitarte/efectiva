@@ -25,8 +25,8 @@ export const INFO_PROVEEDOR_IA: Record<
   anthropic: {
     etiqueta: "Claude (Anthropic)",
     baseUrl: "https://api.anthropic.com/v1",
-    modeloPorDefecto: "claude-sonnet-5",
-    modelos: ["claude-sonnet-5", "claude-haiku-4-5-20251001"],
+    modeloPorDefecto: "claude-opus-5-5",
+    modelos: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
     ayuda: "Crea la clave en console.anthropic.com → API keys.",
   },
   gemini: {
@@ -199,7 +199,13 @@ export type MensajeChat = { role: "system" | "user"; content: string };
 export async function completarChat(
   config: ConfiguracionIA,
   mensajes: MensajeChat[],
-  opciones: { fetchImpl?: typeof fetch; maxTokens?: number; temperatura?: number } = {},
+  opciones: {
+    fetchImpl?: typeof fetch;
+    maxTokens?: number;
+    temperatura?: number;
+    /** Tiempo máximo de espera; las propuestas largas necesitan más que un análisis. */
+    timeoutMs?: number;
+  } = {},
 ): Promise<string> {
   const proveedor = INFO_PROVEEDOR_IA[config.proveedor];
   const fetchImpl = opciones.fetchImpl ?? fetch;
@@ -207,7 +213,8 @@ export async function completarChat(
   const cuerpo: Record<string, unknown> = {
     model: config.modelo,
     messages: mensajes,
-    temperature: opciones.temperatura ?? 0.2,
+    // Los modelos actuales de Claude no admiten ajustar la temperatura (responden 400).
+    ...(config.proveedor === "anthropic" ? {} : { temperature: opciones.temperatura ?? 0.2 }),
     ...(config.proveedor === "openai"
       ? { max_completion_tokens: maxTokens }
       : { max_tokens: maxTokens }),
@@ -222,7 +229,7 @@ export async function completarChat(
         Authorization: `Bearer ${config.apiKey}`,
       },
       body: JSON.stringify(cuerpo),
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(opciones.timeoutMs ?? 60_000),
     });
   } catch (error) {
     throw new Error(

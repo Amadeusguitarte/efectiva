@@ -1,6 +1,8 @@
 import { CircleAlert, Download, FileCheck2, Mail, MessageCircle, Phone } from "lucide-react";
 import type { Metadata, Route } from "next";
 
+import { TarjetaDocumentosPendientes } from "@/components/documentos/tarjeta-documentos-pendientes";
+import { TarjetaProximoPago } from "@/components/pagos/portal/tarjeta-proximo-pago";
 import { ConsentimientoDatos } from "@/components/portal/consentimiento-datos";
 import { ProgresoPropuesta } from "@/components/portal/progreso-propuesta";
 import { EstadoBadge } from "@/components/propuestas/estado-badge";
@@ -151,6 +153,8 @@ export default async function PortalPage() {
         </CardContent>
       </Card>
 
+      <TarjetaDocumentosPendientes />
+
       <div className="grid grid-cols-1 gap-6 md:grid-cols-5">
         <Card className="min-w-0 md:col-span-3">
           <CardHeader>
@@ -163,6 +167,7 @@ export default async function PortalPage() {
         </Card>
 
         <div className="grid min-w-0 grid-cols-1 content-start gap-6 md:col-span-2">
+          <TarjetaProximoPago />
           <TarjetaContacto />
           <Card>
             <CardHeader>

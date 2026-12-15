@@ -779,6 +779,37 @@ export function MatrizDiagnostico({
               />
             )}
           </FilaCampo>
+          <FilaCampo
+            etiqueta="Pagos del centro"
+            htmlFor={idCampo("cuotas-centro")}
+            error={errores.cuotasCentroConciliacion?.[0]}
+            ayuda="Pagos mensuales en que el cliente paga el centro de conciliación."
+          >
+            {(control) => (
+              <SelectNativo
+                {...control}
+                id={idCampo("cuotas-centro")}
+                value={datos.cuotasCentroConciliacion}
+                onChange={(e) => actualizar("cuotasCentroConciliacion", Number(e.target.value))}
+                aria-invalid={Boolean(errores.cuotasCentroConciliacion) || undefined}
+                disabled={!resultado.centroConciliacion.aplica}
+                className="tabular-nums"
+              >
+                {opcionesCuotas(PARAMETROS_DIAGNOSTICO.centroConciliacion.cuotasMaximas).map(
+                  (n) => (
+                    <option key={n} value={n}>
+                      {plural(n, "pago", "pagos")}
+                    </option>
+                  ),
+                )}
+              </SelectNativo>
+            )}
+          </FilaCampo>
+          <FilaCalculada etiqueta="Valor de cada pago del centro">
+            {resultado.centroConciliacion.aplica
+              ? formatearPesos(resultado.centroConciliacion.valorCuota)
+              : "No aplica"}
+          </FilaCalculada>
         </TarjetaMatriz>
 
         <TarjetaMatriz

@@ -6,12 +6,12 @@ import { calcularDiagnostico, diagnosticoVacio, obligacionVacia } from "@/lib/di
 import { construirDatosPropuesta } from "@/lib/diagnostico/propuesta";
 
 import { construirContenidoPropuesta } from "../contenido";
-import { renderizarPropuestaPdf } from "./documento";
+import { renderizarPropuestaPdf, resaltar } from "./documento";
 
 // Caso de la propuesta de ejemplo del equipo.
 const entrada = {
   ...diagnosticoVacio(),
-  ocupacion: "contratista para Codensa",
+  ocupacion: "contratista para una empresa de servicios públicos",
   ingresosMensuales: 2_100_000,
   gastosMensuales: 12_000_000,
   bienes: "Apartamento actualmente hipotecado, sobre el cual además registra patrimonio de familia",
@@ -19,6 +19,7 @@ const entrada = {
   cuotasHonorarios: 10,
   requiereCentroConciliacion: true,
   descuentoCentroConciliacion: 300_000,
+  cuotasCentroConciliacion: 2,
   situacionUrgencia:
     "Falabella le informó que su obligación está en proceso jurídico; no le han notificado medidas cautelares",
   objetivoCliente: "Conservar su apartamento.",
@@ -58,7 +59,7 @@ const entrada = {
 describe("renderizarPropuestaPdf", () => {
   it("genera un PDF válido de varias páginas", async () => {
     const datos = construirDatosPropuesta(
-      "José Joaquín Ruiz Rojas",
+      "Mario Andrés Suárez Peña",
       entrada,
       calcularDiagnostico(entrada),
     );
@@ -78,4 +79,30 @@ describe("renderizarPropuestaPdf", () => {
     expect(paginas.length).toBeGreaterThanOrEqual(2);
     expect(pdf.byteLength).toBeGreaterThan(10_000);
   }, 30_000);
+});
+
+describe("resaltar", () => {
+  const partes = (texto: string) =>
+    resaltar(texto, ["Blanca Cecilia Buitrago Díaz"]).map((parte) =>
+      typeof parte === "string"
+        ? parte
+        : `[${String((parte.props as { children: string }).children)}]`,
+    );
+
+  it("pone en negrita lo marcado con asteriscos y las frases fijas", () => {
+    expect(partes("Total de **$1.166.000** para iniciar.")).toEqual([
+      "Total de ",
+      "[$1.166.000]",
+      " para iniciar.",
+    ]);
+    expect(partes("La abogada Blanca Cecilia Buitrago Díaz atiende.")).toEqual([
+      "La abogada ",
+      "[Blanca Cecilia Buitrago Díaz]",
+      " atiende.",
+    ]);
+  });
+
+  it("quita asteriscos sueltos sin pareja", () => {
+    expect(partes("Texto con ** suelto")).toEqual(["Texto con  suelto"]);
+  });
 });

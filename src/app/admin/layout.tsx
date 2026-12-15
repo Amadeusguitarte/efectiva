@@ -7,6 +7,8 @@ import { CampanaNotificaciones } from "@/components/plataforma/campana-notificac
 import { MenuUsuario } from "@/components/plataforma/menu-usuario";
 import { requerirAdmin } from "@/lib/auth/sesion";
 import { obtenerNotificaciones, obtenerResumenCrm } from "@/lib/datos/crm";
+import { contarDocumentosPorRevisar } from "@/lib/datos/documentos";
+import { contarCuotasVencidas } from "@/lib/datos/pagos";
 import { COOKIE_MENU_ADMIN, leerPreferenciaMenu } from "@/lib/preferencias-menu";
 
 export const metadata: Metadata = {
@@ -26,8 +28,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     chat: resumenCrm?.sinResponderChat ?? 0,
     correo: resumenCrm?.sinResponderCorreo ?? 0,
     tareas: resumenCrm?.tareasVencidas ?? 0,
-    documentos: 0,
-    pagos: 0,
+    documentos: await contarDocumentosPorRevisar().catch(() => 0),
+    pagos: await contarCuotasVencidas().catch(() => 0),
   };
   // Minimizado y tamaño del menú lateral: se leen aquí para no parpadear al recargar.
   const preferenciaMenu = leerPreferenciaMenu(almacenCookies.get(COOKIE_MENU_ADMIN)?.value);

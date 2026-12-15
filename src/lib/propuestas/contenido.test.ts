@@ -21,7 +21,7 @@ import { PARRAFO_FIJO_RECOMENDACION } from "./textos-fijos";
 // Caso de la propuesta de ejemplo que entregó el equipo (pasivo 113.200.000).
 const entradaEjemplo = {
   ...diagnosticoVacio(),
-  ocupacion: "contratista para Codensa",
+  ocupacion: "contratista para una empresa de servicios públicos",
   ingresosMensuales: 2_100_000,
   gastosMensuales: 12_000_000,
   bienes: "Apartamento actualmente hipotecado, sobre el cual además registra patrimonio de familia",
@@ -66,7 +66,7 @@ const entradaEjemplo = {
   ],
 };
 
-function datosDe(entrada: DiagnosticoEntrada, nombre = "JOSE JOAQUIN RUIZ ROJAS") {
+function datosDe(entrada: DiagnosticoEntrada, nombre = "MARIO ANDRES SUAREZ PENA") {
   return construirDatosPropuesta(nombre, entrada, calcularDiagnostico(entrada));
 }
 
@@ -74,7 +74,7 @@ const fechaEjemplo = new Date("2026-09-11T12:00:00-05:00");
 
 describe("utilidades", () => {
   it("pone el nombre en mayúscula inicial respetando partículas", () => {
-    expect(nombrePropio("JOSE JOAQUIN RUIZ ROJAS")).toBe("Jose Joaquin Ruiz Rojas");
+    expect(nombrePropio("MARIO ANDRES SUAREZ PENA")).toBe("Mario Andres Suarez Pena");
     expect(nombrePropio("maría de los ángeles pérez")).toBe("María de los Ángeles Pérez");
   });
 
@@ -84,8 +84,8 @@ describe("utilidades", () => {
   });
 
   it("genera un nombre de archivo solo ASCII", () => {
-    expect(nombreArchivoPropuesta("José Joaquín Ruiz Rojas")).toBe(
-      "Propuesta-Jose-Joaquin-Ruiz-Rojas.pdf",
+    expect(nombreArchivoPropuesta("Mario Andrés Suárez Peña")).toBe(
+      "Propuesta-Mario-Andres-Suarez-Pena.pdf",
     );
     expect(nombreArchivoPropuesta("   ")).toBe("Propuesta-cliente.pdf");
   });
@@ -103,7 +103,7 @@ describe("borrador automático (caso de ejemplo)", () => {
 
   it("redacta la situación económica con ocupación, cifras y bienes", () => {
     expect(borrador.situacionEconomica).toBe(
-      "El señor Jose Joaquin Ruiz Rojas se desempeña como contratista para Codensa. Reporta ingresos mensuales de $2.100.000 y gastos mensuales aproximados de $12.000.000. Dentro de su situación patrimonial reporta apartamento actualmente hipotecado, sobre el cual además registra patrimonio de familia.",
+      "El señor Mario Andres Suarez Pena se desempeña como contratista para una empresa de servicios públicos. Reporta ingresos mensuales de $2.100.000 y gastos mensuales aproximados de $12.000.000. Dentro de su situación patrimonial reporta apartamento actualmente hipotecado, sobre el cual además registra patrimonio de familia.",
     );
   });
 
@@ -135,8 +135,25 @@ describe("borrador automático (caso de ejemplo)", () => {
     expect(parrafos(borrador.honorarios)).toEqual([
       "Los honorarios profesionales corresponden a $5.660.000, equivalentes al 5 % del pasivo reportado. El pago podrá realizarse en 10 cuotas de $566.000 cada una.",
       "Para el trámite se requiere Centro de Conciliación, cuyo valor registrado es de $1.200.000; corresponde a un costo adicional asociado al trámite.",
-      "El costo total estimado del proceso, de acuerdo con la información registrada en la matriz, corresponde a $7.232.000.",
+      "El costo total estimado del proceso, de acuerdo con la información registrada en la matriz, corresponde a **$7.232.000**.",
+      "De acuerdo con lo conversado, el proceso se iniciaría con el primer pago de la cuota de los honorarios del abogado por **$566.000** y el primer pago del Centro de Conciliación por **$1.200.000**, para un total de **$1.766.000**.",
     ]);
+  });
+
+  it("divide el centro de conciliación en pagos mensuales cuando así se acordó", () => {
+    const honorarios = parrafos(
+      redactarBorrador(datosDe({ ...entradaEjemplo, cuotasCentroConciliacion: 2 })).honorarios,
+    );
+    expect(honorarios[1]).toBe(
+      "Para el trámite se requiere Centro de Conciliación, cuyo valor registrado es de $1.200.000, que se cancelará en 2 pagos mensuales de $600.000; corresponde a un costo adicional asociado al trámite.",
+    );
+    expect(honorarios[3]).toContain("primer pago del Centro de Conciliación por **$600.000**");
+    expect(honorarios[3]).toContain("para un total de **$1.166.000**");
+  });
+
+  it("redacta la mora y la elegibilidad para después de la tabla", () => {
+    expect(borrador.analisisAcreencias).toContain("mora superior a 90 días");
+    expect(borrador.analisisAcreencias).toContain("ELEGIBLE");
   });
 
   it("usa 'La señora' cuando el tratamiento es femenino", () => {
@@ -206,7 +223,7 @@ describe("contenido completo", () => {
     const contenido = construirContenidoPropuesta(datos, undefined, fechaEjemplo);
     expect(contenido.lugarYFecha).toBe("Bogotá, 11 de septiembre de 2026");
     expect(contenido.tratamiento).toBe("Señor");
-    expect(contenido.nombreCliente).toBe("JOSE JOAQUIN RUIZ ROJAS");
+    expect(contenido.nombreCliente).toBe("MARIO ANDRES SUAREZ PENA");
     expect(contenido.pasivo).toBe(
       "De acuerdo con la información suministrada, su pasivo total asciende a $113.200.000. Sus deudas reportadas son las siguientes:",
     );
@@ -231,6 +248,7 @@ describe("contenido completo", () => {
     const contenido = construirContenidoPropuesta(datos, {
       tratamiento: "senora",
       situacionEconomica: "Texto propio.\n\nSegundo párrafo.",
+      analisisAcreencias: null,
       situacionLegal: "   ",
       recomendacion: null,
       honorarios: null,

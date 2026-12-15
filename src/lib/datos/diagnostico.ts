@@ -27,10 +27,11 @@ export async function obtenerDiagnosticoCliente(clienteId: string) {
   await requerirAdmin();
   const supabase = await createClient();
 
-  const { data: cliente, error } = await supabase
-    .from("clientes")
-    .select(
-      `id, nombre_completo, email, telefono, tipo_documento, numero_documento, ciudad,
+  const [{ data: cliente, error }, cuotasCentroConciliacion] = await Promise.all([
+    supabase
+      .from("clientes")
+      .select(
+        `id, nombre_completo, email, telefono, tipo_documento, numero_documento, ciudad,
        propuestas(id, estado),
        diagnosticos(
          id, ocupacion, ingresos_mensuales, gastos_mensuales, bienes, estado_civil, tipo_servicio,
@@ -41,9 +42,11 @@ export async function obtenerDiagnosticoCliente(clienteId: string) {
          obligaciones(orden, acreedor, concepto, capital, intereses, mora, dias_mora,
            descuento_nomina, tipo_garantia, clase)
        )`,
-    )
-    .eq("id", clienteId)
-    .maybeSingle();
+      )
+      .eq("id", clienteId)
+      .maybeSingle(),
+    leerCuotasCentro(supabase, clienteId),
+  ]);
 
   if (error) throw error;
   if (!cliente) return null;
@@ -61,6 +64,7 @@ export async function obtenerDiagnosticoCliente(clienteId: string) {
         cuotasHonorarios: fila.cuotas_honorarios,
         requiereCentroConciliacion: fila.requiere_centro_conciliacion,
         descuentoCentroConciliacion: fila.descuento_centro_conciliacion,
+        cuotasCentroConciliacion,
         observacionesJuridicas: fila.observaciones_juridicas,
         situacionUrgencia: fila.situacion_urgencia,
         objetivoCliente: fila.objetivo_cliente,
@@ -105,6 +109,31 @@ export async function obtenerDiagnosticoCliente(clienteId: string) {
     resultado,
     datosPropuesta: construirDatosPropuesta(cliente.nombre_completo, entrada, resultado),
   };
+}
+
+/**
+ * Pagos del centro de conciliación. Va en una consulta aparte para que la matriz siga abriendo si
+ * la migración `20261215100000_propuesta_ia.sql` aún no se aplicó (la columna no existe).
+ */
+async function leerCuotasCentro(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  clienteId: string,
+): Promise<number> {
+  const { data, error } = await supabase
+    .from("diagnosticos")
+    .select("cuotas_centro_conciliacion")
+    .eq("cliente_id", clienteId)
+    .maybeSingle();
+  if (error) {
+    if (esColumnaPendiente(error)) return 1;
+    throw error;
+  }
+  return data?.cuotas_centro_conciliacion ?? 1;
+}
+
+/** Columna que todavía no existe porque falta aplicar una migración. */
+export function esColumnaPendiente(error: { code?: string } | null): boolean {
+  return error?.code === "42703" || error?.code === "PGRST204";
 }
 
 export type DiagnosticoCliente = NonNullable<Awaited<ReturnType<typeof obtenerDiagnosticoCliente>>>;

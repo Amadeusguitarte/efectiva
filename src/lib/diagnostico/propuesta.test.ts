@@ -77,6 +77,9 @@ describe("datos para la propuesta", () => {
       valorCuota: 410_000,
       requiereCentroConciliacion: true,
       valorCentroConciliacion: 1_200_000,
+      cuotasCentroConciliacion: 1,
+      valorCuotaCentro: 1_200_000,
+      pagoInicial: 410_000 + 1_200_000,
     });
     expect(datos.listaParaPropuesta).toBe(true);
   });
@@ -100,7 +103,25 @@ describe("datos para la propuesta", () => {
     const datos = construirDatosPropuesta("X", sinCentro, calcularDiagnostico(sinCentro));
     expect(datos.contrato.requiereCentroConciliacion).toBe(false);
     expect(datos.contrato.valorCentroConciliacion).toBe(0);
-    expect(datosPropuestaComoTexto(datos)).not.toContain("Valor del centro");
+    expect(datos.contrato).toMatchObject({ cuotasCentroConciliacion: 0, valorCuotaCentro: 0 });
+    expect(datos.contrato.pagoInicial).toBe(datos.contrato.valorCuota);
+    const texto = datosPropuestaComoTexto(datos);
+    expect(texto).not.toContain("Valor del centro");
+    expect(texto).not.toContain("Pagos mensuales del centro");
+  });
+
+  it("incluye los pagos del centro y el pago inicial", () => {
+    const conPagos = { ...entrada, cuotasCentroConciliacion: 2 };
+    const datos = construirDatosPropuesta("X", conPagos, calcularDiagnostico(conPagos));
+    expect(datos.contrato).toMatchObject({
+      cuotasCentroConciliacion: 2,
+      valorCuotaCentro: 600_000,
+      pagoInicial: 410_000 + 600_000,
+    });
+    const texto = datosPropuestaComoTexto(datos);
+    expect(texto).toContain("Pagos mensuales del centro de conciliación: 2");
+    expect(texto).toContain("Valor de cada pago del centro: $600.000");
+    expect(texto).toContain("Primer pago para iniciar el proceso: $1.010.000");
   });
 
   it("encabeza el texto con la exigencia de revisión cuando hay errores", () => {
