@@ -3,6 +3,7 @@ import "server-only";
 import { requerirAdmin } from "@/lib/auth/sesion";
 import { filtroBusqueda } from "@/lib/busqueda";
 import {
+  esEstadoPropuesta,
   ESTADOS_EN_CURSO,
   ESTADOS_PROPUESTA,
   type EstadoPropuesta,
@@ -137,3 +138,77 @@ export async function obtenerCliente(id: string) {
 }
 
 export type ClienteDetalle = NonNullable<Awaited<ReturnType<typeof obtenerCliente>>>;
+
+export type ResumenBorrado = {
+  estadoPropuesta: EstadoPropuesta | null;
+  teniaMatriz: boolean;
+  documentos: number;
+  archivos: number;
+  pagos: number;
+  totalPagado: number;
+  teniaCuenta: boolean;
+  cuentaEliminada: boolean;
+};
+
+export type ClienteBorrado = {
+  id: string;
+  fecha: string;
+  nombre: string;
+  email: string | null;
+  documento: string | null;
+  motivo: string;
+  borradoPor: string | null;
+  resumen: ResumenBorrado;
+};
+
+function leerResumenBorrado(valor: unknown): ResumenBorrado {
+  const r = valor && typeof valor === "object" ? (valor as Record<string, unknown>) : {};
+  const numero = (clave: string) => Number(r[clave] ?? 0) || 0;
+  const estado = r.estado_propuesta;
+  return {
+    estadoPropuesta: esEstadoPropuesta(estado) ? estado : null,
+    teniaMatriz: r.tenia_matriz === true,
+    documentos: numero("documentos"),
+    archivos: numero("archivos"),
+    pagos: numero("pagos"),
+    totalPagado: numero("total_pagado"),
+    teniaCuenta: r.tenia_cuenta === true,
+    cuentaEliminada: r.cuenta_eliminada === true,
+  };
+}
+
+/** Tabla o función que aún no existe porque falta aplicar su migración en la base. */
+export function esMigracionPendiente(error: { code?: string } | null | undefined): boolean {
+  return ["42P01", "42883", "PGRST202", "PGRST205"].includes(error?.code ?? "");
+}
+
+/**
+ * Historial de clientes eliminados, del más reciente al más antiguo. `null` si falta aplicar la
+ * migración 20261215130000_borrado_clientes.sql (la página muestra un aviso en vez de fallar).
+ */
+export async function listarClientesBorrados(limite = 200): Promise<ClienteBorrado[] | null> {
+  await requerirAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("clientes_borrados")
+    .select(
+      "id, created_at, nombre_completo, email, tipo_documento, numero_documento, motivo, borrado_por_nombre, resumen",
+    )
+    .order("created_at", { ascending: false })
+    .limit(limite);
+  if (esMigracionPendiente(error)) return null;
+  if (error) throw error;
+  return data.map((fila) => ({
+    id: fila.id,
+    fecha: fila.created_at,
+    nombre: fila.nombre_completo,
+    email: fila.email,
+    documento:
+      fila.tipo_documento && fila.numero_documento
+        ? `${fila.tipo_documento} ${fila.numero_documento}`
+        : null,
+    motivo: fila.motivo,
+    borradoPor: fila.borrado_por_nombre,
+    resumen: leerResumenBorrado(fila.resumen),
+  }));
+}

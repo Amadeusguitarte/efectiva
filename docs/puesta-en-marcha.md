@@ -17,6 +17,7 @@ Aplica **todas** las migraciones de `supabase/migrations/`, en orden alfabético
 | `20261215100000_propuesta_ia.sql`        | Propuesta con IA: prompt y firma (bucket `configuracion`), pagos del centro y redacción con IA  |
 | `20261215110000_documentos_cliente.sql`  | Documentos del cliente: requisitos, archivos y bucket `documentos-clientes`                     |
 | `20261215120000_pagos_honorarios.sql`    | Pagos: planes, cuotas, pagos recibidos, flujo de caja, ajustes y bucket `soportes-pago`         |
+| `20261215130000_borrado_clientes.sql`    | Borrado de clientes: historial `clientes_borrados` y la función `borrar_cliente`                |
 
 Después de aplicar `20261215100000_propuesta_ia.sql`, pega el prompt oficial de la propuesta en _Panel → Configuración → IA → Propuestas_ (no se guarda en el repositorio, que es público) y carga allí la firma de la abogada.
 

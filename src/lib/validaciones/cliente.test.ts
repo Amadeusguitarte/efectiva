@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { clienteSchema } from "./cliente";
+import { borradoClienteSchema, clienteSchema } from "./cliente";
 
 const base = {
   nombre_completo: "  Ana Pérez ",
@@ -41,5 +41,21 @@ describe("clienteSchema", () => {
     expect(clienteSchema.safeParse({ ...base, email: "no-es-correo" }).success).toBe(false);
     expect(clienteSchema.safeParse({ ...base, telefono: "abc" }).success).toBe(false);
     expect(clienteSchema.safeParse({ ...base, telefono: "+57 319 542 0600" }).success).toBe(true);
+  });
+});
+
+describe("borradoClienteSchema", () => {
+  it("exige motivo y la palabra de confirmación (sin importar mayúsculas)", () => {
+    expect(
+      borradoClienteSchema.safeParse({ motivo: "  Cliente duplicado ", confirmacion: " eliminar " })
+        .data,
+    ).toEqual({ motivo: "Cliente duplicado", confirmacion: "eliminar" });
+  });
+
+  it("rechaza un motivo corto o una confirmación distinta", () => {
+    const resultado = borradoClienteSchema.safeParse({ motivo: "no", confirmacion: "borrar" });
+    expect(resultado.success).toBe(false);
+    const campos = resultado.error?.issues.map((issue) => issue.path[0]);
+    expect(campos).toEqual(expect.arrayContaining(["motivo", "confirmacion"]));
   });
 });

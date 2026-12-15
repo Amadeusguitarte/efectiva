@@ -1,16 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { erroresDeValidacion, valoresTexto, type EstadoAccion } from "@/lib/acciones";
 import { requerirAdmin } from "@/lib/auth/sesion";
+import { esMigracionPendiente } from "@/lib/datos/admin";
+import { BUCKET_DOCUMENTOS_CLIENTES } from "@/lib/documentos/archivos";
 import { createClient } from "@/lib/supabase/server";
 import {
+  borradoClienteSchema,
+  CAMPOS_BORRADO_CLIENTE,
   clienteDuplicado,
   clienteSchema,
   valoresFormularioCliente,
 } from "@/lib/validaciones/cliente";
+import { BUCKET_SOPORTES } from "@/lib/validaciones/pagos";
 import {
   BUCKET_PROPUESTAS,
   esRutaDocumentoValida,
@@ -181,4 +187,81 @@ export async function agregarNotaInterna(
 
   revalidatePath(`/admin/clientes/${datos.data.cliente_id}`);
   return { ok: true, mensaje: "Nota guardada." };
+}
+
+type ClienteSupabase = Awaited<ReturnType<typeof createClient>>;
+
+/** Rutas de todos los archivos bajo una carpeta de Storage (las subcarpetas no traen id). */
+async function archivosDeCarpeta(
+  supabase: ClienteSupabase,
+  bucket: string,
+  carpeta: string,
+  profundidad = 0,
+): Promise<string[]> {
+  const { data, error } = await supabase.storage.from(bucket).list(carpeta, { limit: 1000 });
+  if (error || !data) return [];
+  const rutas: string[] = [];
+  for (const item of data) {
+    const ruta = `${carpeta}/${item.name}`;
+    if (item.id) rutas.push(ruta);
+    else if (profundidad < 3)
+      rutas.push(...(await archivosDeCarpeta(supabase, bucket, ruta, profundidad + 1)));
+  }
+  return rutas;
+}
+
+/**
+ * Archivos del cliente en Storage: documentos, soportes de pago y PDF de la propuesta. En los
+ * tres buckets la ruta empieza por el id del cliente. Si algo falla queda registrado, pero el
+ * borrado del expediente ya ocurrió y no se revierte (los archivos huérfanos son privados).
+ */
+async function borrarArchivosDelCliente(supabase: ClienteSupabase, clienteId: string) {
+  for (const bucket of [BUCKET_DOCUMENTOS_CLIENTES, BUCKET_SOPORTES, BUCKET_PROPUESTAS]) {
+    const rutas = await archivosDeCarpeta(supabase, bucket, clienteId);
+    if (!rutas.length) continue;
+    const { error } = await supabase.storage.from(bucket).remove(rutas);
+    if (error) {
+      console.error(`No se pudieron borrar los archivos del cliente en ${bucket}:`, error.message);
+    }
+  }
+}
+
+/**
+ * Elimina un cliente con todo su expediente. La base deja constancia en el historial de
+ * borrados (quién, cuándo, por qué y qué tenía) y borra también su cuenta del portal.
+ */
+export async function eliminarCliente(
+  clienteId: string,
+  _estado: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  await requerirAdmin();
+  if (!z.uuid().safeParse(clienteId).success) return { ok: false, mensaje: "Cliente no válido." };
+
+  const valores = valoresTexto(formData, CAMPOS_BORRADO_CLIENTE);
+  const datos = borradoClienteSchema.safeParse(valores);
+  if (!datos.success) return erroresDeValidacion(datos.error, valores);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("borrar_cliente", {
+    p_cliente_id: clienteId,
+    p_motivo: datos.data.motivo,
+  });
+  if (error) {
+    console.error("Error al eliminar el cliente:", error.message);
+    const mensaje = esMigracionPendiente(error)
+      ? "Falta aplicar la migración 20261215130000_borrado_clientes.sql en Supabase."
+      : error.code === "P0002"
+        ? "Este cliente ya no existe; puede que otra persona del equipo lo haya eliminado."
+        : error.code === "42501"
+          ? "Solo el equipo puede eliminar clientes."
+          : "No pudimos eliminar el cliente. Inténtalo de nuevo.";
+    return { ok: false, mensaje, valores };
+  }
+
+  await borrarArchivosDelCliente(supabase, clienteId);
+
+  revalidatePath("/admin", "layout");
+  revalidatePath("/portal", "layout");
+  redirect("/admin/clientes/borrados?eliminado=1");
 }

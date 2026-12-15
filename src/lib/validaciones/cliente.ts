@@ -111,3 +111,23 @@ export function clienteDuplicado(error: {
 export function valoresFormularioCliente(formData: FormData): ValoresCliente {
   return valoresClienteDe(valoresTexto(formData, CAMPOS_CLIENTE));
 }
+
+/** Palabra que hay que escribir para confirmar el borrado de un cliente. */
+export const PALABRA_CONFIRMAR_BORRADO = "ELIMINAR";
+
+export const CAMPOS_BORRADO_CLIENTE = ["motivo", "confirmacion"] as const;
+
+/** Borrado de un cliente: motivo obligatorio (queda en el historial) y confirmación escrita. */
+export const borradoClienteSchema = z.object({
+  motivo: z
+    .string()
+    .trim()
+    .min(5, "Escribe el motivo del borrado (mínimo 5 caracteres).")
+    .max(500, "Máximo 500 caracteres."),
+  confirmacion: z
+    .string()
+    .trim()
+    .refine((valor) => valor.toUpperCase() === PALABRA_CONFIRMAR_BORRADO, {
+      message: `Escribe ${PALABRA_CONFIRMAR_BORRADO} para confirmar.`,
+    }),
+});

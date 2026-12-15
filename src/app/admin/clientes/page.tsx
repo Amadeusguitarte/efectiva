@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, UserPlus } from "lucide-react";
+import { ChevronLeft, ChevronRight, History, UserPlus } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
@@ -52,12 +52,20 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
         titulo="Clientes"
         descripcion={`${total} ${total === 1 ? "cliente" : "clientes"}${busqueda || estado ? " con los filtros aplicados" : " en total"}`}
         acciones={
-          <Button asChild>
-            <Link href="/admin/clientes/nuevo">
-              <UserPlus />
-              Nuevo cliente
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline">
+              <Link href="/admin/clientes/borrados">
+                <History />
+                Historial de borrados
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/admin/clientes/nuevo">
+                <UserPlus />
+                Nuevo cliente
+              </Link>
+            </Button>
+          </>
         }
       />
 

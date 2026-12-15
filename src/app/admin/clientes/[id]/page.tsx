@@ -4,7 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
-import { actualizarCliente } from "@/app/admin/clientes/acciones";
+import { actualizarCliente, eliminarCliente } from "@/app/admin/clientes/acciones";
+import { EliminarCliente } from "@/components/admin/eliminar-cliente";
 import { FormularioCliente } from "@/components/admin/formulario-cliente";
 import { FormularioEstadoPropuesta } from "@/components/admin/formulario-estado-propuesta";
 import { NotasInternas } from "@/components/admin/notas-internas";
@@ -39,6 +40,7 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
 
   const propuesta = cliente.propuestas;
   const accionActualizar = actualizarCliente.bind(null, cliente.id);
+  const accionEliminar = eliminarCliente.bind(null, cliente.id);
 
   return (
     <>
@@ -193,6 +195,8 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
               <NotasInternas clienteId={cliente.id} notas={cliente.notas} />
             </CardContent>
           </Card>
+
+          <EliminarCliente nombre={cliente.nombre_completo} accion={accionEliminar} />
         </div>
       </div>
     </>

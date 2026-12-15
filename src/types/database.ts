@@ -75,6 +75,56 @@ export type Database = {
           },
         ];
       };
+      clientes_borrados: {
+        Row: {
+          borrado_por: string | null;
+          borrado_por_nombre: string | null;
+          cliente_id: string;
+          created_at: string;
+          email: string | null;
+          id: string;
+          motivo: string;
+          nombre_completo: string;
+          numero_documento: string | null;
+          resumen: Json;
+          tipo_documento: Database["public"]["Enums"]["tipo_documento"] | null;
+        };
+        Insert: {
+          borrado_por?: string | null;
+          borrado_por_nombre?: string | null;
+          cliente_id: string;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          motivo: string;
+          nombre_completo: string;
+          numero_documento?: string | null;
+          resumen?: Json;
+          tipo_documento?: Database["public"]["Enums"]["tipo_documento"] | null;
+        };
+        Update: {
+          borrado_por?: string | null;
+          borrado_por_nombre?: string | null;
+          cliente_id?: string;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          motivo?: string;
+          nombre_completo?: string;
+          numero_documento?: string | null;
+          resumen?: Json;
+          tipo_documento?: Database["public"]["Enums"]["tipo_documento"] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clientes_borrados_borrado_por_fkey";
+            columns: ["borrado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       clientes: {
         Row: {
           ciudad: string | null;
@@ -1373,6 +1423,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      borrar_cliente: { Args: { p_cliente_id: string; p_motivo: string }; Returns: string };
       crm_mover_etapa: {
         Args: {
           p_caso_id: string;
