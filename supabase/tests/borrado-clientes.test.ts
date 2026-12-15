@@ -172,7 +172,8 @@ describe("borrar_cliente", () => {
     });
     expect(historial!.resumen).toMatchObject({
       estado_propuesta: "pendiente",
-      documentos: 2,
+      // Los 10 de la lista base (se crean con el expediente) más los 2 pedidos en la prueba.
+      documentos: 12,
       pagos: 1,
       total_pagado: 500000,
       tenia_cuenta: true,

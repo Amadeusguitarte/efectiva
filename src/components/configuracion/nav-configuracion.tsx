@@ -11,6 +11,7 @@ const SECCIONES: { nombre: string; href: Route }[] = [
   { nombre: "Inteligencia artificial", href: "/admin/configuracion/ia" },
   { nombre: "WhatsApp", href: "/admin/configuracion/whatsapp" },
   { nombre: "Correo", href: "/admin/configuracion/correo" },
+  { nombre: "Formatos y guías", href: "/admin/configuracion/documentos" },
 ];
 
 export function NavConfiguracion() {

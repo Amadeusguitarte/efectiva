@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { erroresDeValidacion, valoresTexto, type EstadoAccion } from "@/lib/acciones";
-import { requerirAdmin } from "@/lib/auth/sesion";
+import { requerirAdmin, requerirEquipo } from "@/lib/auth/sesion";
 import type { EstadoTarea } from "@/lib/crm/catalogos";
 import { analizarCasoConIA, type AnalisisIA } from "@/lib/crm/ia";
 import { formatearTelefono } from "@/lib/crm/telefono";
@@ -702,7 +702,8 @@ export async function crearExpedienteDesdeCaso(
 // ---------------------------------------------------------------------------
 
 export async function marcarNotificacionesLeidas(ids?: number[]): Promise<EstadoAccion> {
-  const admin = await requerirAdmin();
+  // También la usan los abogados (su campana muestra los documentos por revisar).
+  const admin = await requerirEquipo();
   const supabase = await createClient();
   let consulta = supabase
     .from("crm_notificaciones")

@@ -32,7 +32,7 @@ const PREGUNTAS: { pregunta: string; respuesta: React.ReactNode }[] = [
   {
     pregunta: "Cargué un archivo equivocado, ¿lo puedo borrar?",
     respuesta:
-      "Sí. Mientras el documento no esté aprobado, toca el ícono de la papelera junto al archivo y carga el correcto.",
+      "Sí. Mientras el documento no esté completo, toca «Quitar» junto al archivo y sube el correcto.",
   },
   {
     pregunta: "No tengo un documento o no lo puedo conseguir",
@@ -42,30 +42,29 @@ const PREGUNTAS: { pregunta: string; respuesta: React.ReactNode }[] = [
   {
     pregunta: "El archivo no carga",
     respuesta:
-      "Revisa tu conexión, que sea un PDF o una foto y que pese menos de 15 MB. Si es un PDF con contraseña, quítasela o envíanos una foto. Si sigue fallando, escríbenos.",
+      "Revisa tu conexión y que sea un PDF, un Word, un Excel o una foto (JPG o PNG) de menos de 10 MB. Si es un PDF con contraseña, quítasela o envíanos una foto. Si sigue fallando, escríbenos.",
   },
   {
     pregunta: "¿Tengo que cargar todo el mismo día?",
     respuesta:
-      "No. Lo que cargues queda guardado y puedes seguir después. Pero mientras antes tengamos todo, antes podemos radicar tu solicitud.",
+      "No. Lo que subas queda guardado y puedes seguir después. Pero mientras antes tengamos todo, antes podemos radicar tu solicitud.",
   },
 ];
 
 /** Preguntas frecuentes de la carga de documentos y botón de ayuda por WhatsApp. */
 export function PreguntasDocumentos() {
   return (
-    <section
-      aria-labelledby="preguntas-documentos"
-      className="rounded-xl border bg-card p-4 sm:p-5"
-    >
+    <section aria-labelledby="preguntas-documentos" className="rounded-2xl border bg-card p-5">
       <h2 id="preguntas-documentos" className="text-lg font-semibold text-foreground">
         Preguntas frecuentes
       </h2>
       <Accordion type="single" collapsible className="mt-1">
         {PREGUNTAS.map((item) => (
           <AccordionItem key={item.pregunta} value={item.pregunta}>
-            <AccordionTrigger className="text-left">{item.pregunta}</AccordionTrigger>
-            <AccordionContent className="text-muted-foreground">{item.respuesta}</AccordionContent>
+            <AccordionTrigger className="text-left text-base">{item.pregunta}</AccordionTrigger>
+            <AccordionContent className="text-base text-muted-foreground">
+              {item.respuesta}
+            </AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>

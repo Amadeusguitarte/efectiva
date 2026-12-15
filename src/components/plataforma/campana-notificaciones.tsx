@@ -5,7 +5,6 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 
-import { marcarNotificacionesLeidas } from "@/app/admin/crm/acciones";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,16 +14,43 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { Notificacion } from "@/lib/datos/crm";
 import { formatearFechaHora } from "@/lib/formato";
 import { cn } from "cn";
 
-type Datos = { notificaciones: Notificacion[]; noLeidas: number };
+export type Notificacion = {
+  id: number;
+  titulo: string;
+  cuerpo: string | null;
+  enlace: string | null;
+  leida: boolean;
+  createdAt: string;
+};
+
+export type DatosNotificaciones = { notificaciones: Notificacion[]; noLeidas: number };
+
+type Datos = DatosNotificaciones;
 
 const CADA_MS = 30_000;
 
-/** Campana del panel: avisos de mensajes nuevos, tareas y asignaciones. */
-export function CampanaNotificaciones({ inicial }: { inicial: Datos }) {
+/**
+ * Campana de avisos. En el panel: mensajes nuevos, tareas y documentos por revisar; en el portal:
+ * documentos recibidos, aprobados o por corregir. Consulta `rutaConsulta` cada medio minuto y
+ * marca como leídos los avisos al abrirla.
+ */
+export function CampanaNotificaciones({
+  inicial,
+  rutaConsulta,
+  marcarLeidas,
+  enlacePorDefecto,
+  grande = false,
+}: {
+  inicial: Datos;
+  rutaConsulta: string;
+  marcarLeidas: (ids?: number[]) => Promise<unknown>;
+  enlacePorDefecto: string;
+  /** Botón y textos más grandes (portal del cliente). */
+  grande?: boolean;
+}) {
   const [datos, setDatos] = useState<Datos>(inicial);
   const [, startTransition] = useTransition();
 
@@ -33,7 +59,7 @@ export function CampanaNotificaciones({ inicial }: { inicial: Datos }) {
     async function consultar() {
       if (document.visibilityState !== "visible") return;
       try {
-        const respuesta = await fetch("/admin/notificaciones", { cache: "no-store" });
+        const respuesta = await fetch(rutaConsulta, { cache: "no-store" });
         if (!respuesta.ok) return;
         const nuevos = (await respuesta.json()) as Datos;
         if (activo) setDatos(nuevos);
@@ -46,14 +72,14 @@ export function CampanaNotificaciones({ inicial }: { inicial: Datos }) {
       activo = false;
       window.clearInterval(intervalo);
     };
-  }, []);
+  }, [rutaConsulta]);
 
   function alAbrir(abierto: boolean) {
     if (!abierto || datos.noLeidas === 0) return;
     const ids = datos.notificaciones.filter((n) => !n.leida).map((n) => n.id);
     setDatos((actual) => ({ ...actual, noLeidas: 0 }));
     startTransition(async () => {
-      await marcarNotificacionesLeidas(ids.length > 0 ? ids : undefined);
+      await marcarLeidas(ids.length > 0 ? ids : undefined);
     });
   }
 
@@ -63,7 +89,7 @@ export function CampanaNotificaciones({ inicial }: { inicial: Datos }) {
         <Button
           variant="ghost"
           size="icon"
-          className="relative"
+          className={cn("relative", grande && "size-11 [&_svg:not([class*='size-'])]:size-6")}
           aria-label={`Notificaciones${datos.noLeidas ? ` (${datos.noLeidas} sin leer)` : ""}`}
         >
           <Bell />
@@ -74,22 +100,42 @@ export function CampanaNotificaciones({ inicial }: { inicial: Datos }) {
           ) : null}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
-        <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
+      <DropdownMenuContent align="end" className={cn("w-80", grande && "w-[22rem] max-w-[90vw]")}>
+        <DropdownMenuLabel className={cn(grande && "text-base")}>Notificaciones</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {datos.notificaciones.length === 0 ? (
-          <p className="px-2 py-6 text-center text-sm text-muted-foreground">Sin notificaciones.</p>
+          <p
+            className={cn(
+              "px-2 py-6 text-center text-muted-foreground",
+              grande ? "text-base" : "text-sm",
+            )}
+          >
+            Sin notificaciones.
+          </p>
         ) : (
           <ul className="max-h-96 overflow-y-auto">
             {datos.notificaciones.map((n) => (
               <li key={n.id}>
                 <DropdownMenuItem asChild className={cn("items-start", !n.leida && "bg-primary/5")}>
-                  <Link href={(n.enlace ?? "/admin/crm") as Route} className="grid gap-0.5">
-                    <span className={cn("text-sm", !n.leida && "font-semibold")}>{n.titulo}</span>
+                  <Link href={(n.enlace ?? enlacePorDefecto) as Route} className="grid gap-0.5">
+                    <span
+                      className={cn(grande ? "text-base" : "text-sm", !n.leida && "font-semibold")}
+                    >
+                      {n.titulo}
+                    </span>
                     {n.cuerpo ? (
-                      <span className="line-clamp-2 text-xs text-muted-foreground">{n.cuerpo}</span>
+                      <span
+                        className={cn(
+                          "line-clamp-3 text-muted-foreground",
+                          grande ? "text-sm" : "line-clamp-2 text-xs",
+                        )}
+                      >
+                        {n.cuerpo}
+                      </span>
                     ) : null}
-                    <span className="text-[11px] text-muted-foreground">
+                    <span
+                      className={cn("text-muted-foreground", grande ? "text-xs" : "text-[11px]")}
+                    >
                       {formatearFechaHora(n.createdAt)}
                     </span>
                   </Link>

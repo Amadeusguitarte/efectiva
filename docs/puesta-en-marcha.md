@@ -8,16 +8,20 @@ Pasos para dejar la plataforma funcionando en un proyecto de Supabase nuevo y pu
 
 Aplica **todas** las migraciones de `supabase/migrations/`, en orden alfabético y una sola vez cada una:
 
-| Archivo                                  | Qué crea                                                                                        |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `20260917120000_base_plataforma.sql`     | Perfiles, clientes, propuestas, historial, notas, consentimientos, RLS y el bucket `propuestas` |
-| `20260919120000_matriz_diagnostico.sql`  | Matriz de diagnóstico: `diagnosticos`, `obligaciones` y la función `guardar_diagnostico`        |
-| `20260923120000_redaccion_propuesta.sql` | Propuesta legal en PDF: `propuesta_redacciones` (textos ajustados por el equipo)                |
-| `20260925120000_crm.sql`                 | CRM: etapas, casos, mensajes, tareas, historial, notificaciones, ajustes y cuenta de WhatsApp   |
-| `20261215100000_propuesta_ia.sql`        | Propuesta con IA: prompt y firma (bucket `configuracion`), pagos del centro y redacción con IA  |
-| `20261215110000_documentos_cliente.sql`  | Documentos del cliente: requisitos, archivos y bucket `documentos-clientes`                     |
-| `20261215120000_pagos_honorarios.sql`    | Pagos: planes, cuotas, pagos recibidos, flujo de caja, ajustes y bucket `soportes-pago`         |
-| `20261215130000_borrado_clientes.sql`    | Borrado de clientes: historial `clientes_borrados` y la función `borrar_cliente`                |
+| Archivo                                               | Qué crea                                                                                                |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `20260917120000_base_plataforma.sql`                  | Perfiles, clientes, propuestas, historial, notas, consentimientos, RLS y el bucket `propuestas`         |
+| `20260919120000_matriz_diagnostico.sql`               | Matriz de diagnóstico: `diagnosticos`, `obligaciones` y la función `guardar_diagnostico`                |
+| `20260923120000_redaccion_propuesta.sql`              | Propuesta legal en PDF: `propuesta_redacciones` (textos ajustados por el equipo)                        |
+| `20260925120000_crm.sql`                              | CRM: etapas, casos, mensajes, tareas, historial, notificaciones, ajustes y cuenta de WhatsApp           |
+| `20261215100000_propuesta_ia.sql`                     | Propuesta con IA: prompt y firma (bucket `configuracion`), pagos del centro y redacción con IA          |
+| `20261215110000_documentos_cliente.sql`               | Documentos del cliente: requisitos, archivos y bucket `documentos-clientes`                             |
+| `20261215120000_pagos_honorarios.sql`                 | Pagos: planes, cuotas, pagos recibidos, flujo de caja, ajustes y bucket `soportes-pago`                 |
+| `20261215130000_borrado_clientes.sql`                 | Borrado de clientes: historial `clientes_borrados` y la función `borrar_cliente`                        |
+| `20261216100000_rol_abogado_y_estado_en_revision.sql` | Rol `abogado` y estado «En revisión» de los documentos (aplícala sola, antes de la siguiente)           |
+| `20261216110000_asistente_documental.sql`             | «Mis documentos»: lista base de 10, respuestas, avisos del portal, historial, IA del informe y formatos |
+
+Para crear cuentas de abogado (solo ven documentos y expedientes), sigue `docs/documentos-cliente.md` → «Rol abogado».
 
 Después de aplicar `20261215100000_propuesta_ia.sql`, pega el prompt oficial de la propuesta en _Panel → Configuración → IA → Propuestas_ (no se guarda en el repositorio, que es público) y carga allí la firma de la abogada.
 

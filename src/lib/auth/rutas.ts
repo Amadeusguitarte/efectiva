@@ -4,8 +4,27 @@ export type Rol = Enums<"rol_usuario">;
 
 export const RUTA_INGRESO = "/ingresar";
 
-export function rutaInicioPorRol(rol: Rol): "/admin" | "/portal" {
-  return rol === "admin" ? "/admin" : "/portal";
+/** Administradores y abogados trabajan en el panel (/admin). */
+export function esRolEquipo(rol: Rol): boolean {
+  return rol === "admin" || rol === "abogado";
+}
+
+/**
+ * Secciones del panel abiertas al abogado: expedientes (sin diagnóstico, propuesta ni alta o
+ * borrado), la bandeja de documentos y sus notificaciones. El resto es solo de administradores.
+ */
+export function rutaPermitidaAbogado(ruta: string): boolean {
+  const camino = ruta.split(/[?#]/)[0] ?? "";
+  if (camino === "/admin/documentos" || camino === "/admin/clientes") return true;
+  if (camino.startsWith("/admin/notificaciones")) return true;
+  const ficha = /^\/admin\/clientes\/([0-9a-f-]{36})\/?$/i;
+  return ficha.test(camino);
+}
+
+export function rutaInicioPorRol(rol: Rol): "/admin" | "/admin/documentos" | "/portal" {
+  if (rol === "admin") return "/admin";
+  if (rol === "abogado") return "/admin/documentos";
+  return "/portal";
 }
 
 /**
@@ -29,6 +48,10 @@ export function destinoTrasIngreso(rol: Rol, siguiente: string | null): string {
   const inicio = rutaInicioPorRol(rol);
   if (!siguiente) return inicio;
   const permitido =
-    rol === "admin" ? !siguiente.startsWith("/portal") : !siguiente.startsWith("/admin");
+    rol === "admin"
+      ? !siguiente.startsWith("/portal")
+      : rol === "abogado"
+        ? rutaPermitidaAbogado(siguiente)
+        : !siguiente.startsWith("/admin");
   return permitido ? siguiente : inicio;
 }

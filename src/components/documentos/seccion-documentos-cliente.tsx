@@ -2,56 +2,21 @@ import { CircleAlert } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  MENSAJE_MIGRACION_DOCUMENTOS,
-  obtenerDocumentosCliente,
-  type DocumentoCliente,
-} from "@/lib/datos/documentos";
-import type { ResumenDocumentos } from "@/lib/documentos/estados";
+import { MENSAJE_MIGRACION_DOCUMENTOS, obtenerDocumentosCliente } from "@/lib/datos/documentos";
 
 import { FilaDocumentoEquipo } from "./fila-documento-equipo";
 import { GestionListaDocumentos } from "./gestion-lista-documentos";
+import { HistorialDocumentos } from "./historial-documentos";
 import { ProgresoDocumentos } from "./progreso-documentos";
 
-/** Contenido de la sección (sin cargar datos), reutilizable con datos de ejemplo. */
-export function ContenidoDocumentosCliente({
+/** Sección «Documentos» de la ficha del cliente en el panel (administradores y abogados). */
+export async function SeccionDocumentosCliente({
   clienteId,
-  documentos,
-  resumen,
-  tieneMatriz,
+  esAdmin,
 }: {
   clienteId: string;
-  documentos: DocumentoCliente[];
-  resumen: ResumenDocumentos;
-  tieneMatriz: boolean;
+  esAdmin: boolean;
 }) {
-  return (
-    <CardContent className="grid gap-4">
-      {documentos.length ? <ProgresoDocumentos resumen={resumen} /> : null}
-      <GestionListaDocumentos
-        clienteId={clienteId}
-        tieneMatriz={tieneMatriz}
-        hayDocumentos={documentos.length > 0}
-      />
-      {documentos.length ? (
-        <ul className="divide-y overflow-hidden rounded-lg border">
-          {documentos.map((documento) => (
-            <FilaDocumentoEquipo key={documento.id} documento={documento} />
-          ))}
-        </ul>
-      ) : (
-        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-          Aún no hay documentos pedidos. Genera la lista desde la matriz: el sistema lee la ficha y
-          pide la cédula, el REDAM, los soportes de ingresos, un certificado por cada acreedor y los
-          documentos de bienes y procesos que apliquen.
-        </p>
-      )}
-    </CardContent>
-  );
-}
-
-/** Sección «Documentos» de la ficha del cliente en el panel. */
-export async function SeccionDocumentosCliente({ clienteId }: { clienteId: string }) {
   const datos = await obtenerDocumentosCliente(clienteId);
 
   return (
@@ -59,16 +24,33 @@ export async function SeccionDocumentosCliente({ clienteId }: { clienteId: strin
       <CardHeader>
         <CardTitle>Documentos</CardTitle>
         <CardDescription>
-          Lo que el cliente debe cargar desde su portal. Revisa, aprueba o rechaza con un motivo.
+          Lo que el cliente sube desde su portal. Revisa, aprueba, solicita corrección o agrega una
+          observación: el cliente recibe un aviso en cada caso.
         </CardDescription>
       </CardHeader>
       {datos.disponible ? (
-        <ContenidoDocumentosCliente
-          clienteId={clienteId}
-          documentos={datos.documentos}
-          resumen={datos.resumen}
-          tieneMatriz={datos.tieneMatriz}
-        />
+        <CardContent className="grid gap-4">
+          {datos.documentos.length ? <ProgresoDocumentos resumen={datos.resumen} /> : null}
+          <GestionListaDocumentos clienteId={clienteId} faltaListaBase={datos.faltaListaBase} />
+          {datos.documentos.length ? (
+            <ul className="divide-y overflow-hidden rounded-lg border">
+              {datos.documentos.map((documento) => (
+                <FilaDocumentoEquipo
+                  key={documento.id}
+                  documento={documento}
+                  redaccion={documento.redaccion}
+                  esAdmin={esAdmin}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+              Este cliente no tiene documentos. Usa «Restablecer lista base» para crear los 10
+              documentos del proceso.
+            </p>
+          )}
+          <HistorialDocumentos entradas={datos.historial} />
+        </CardContent>
       ) : (
         <CardContent>
           <Alert className="border-warning/30 bg-warning-soft">

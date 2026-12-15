@@ -6,7 +6,7 @@
 
 export const BUCKET_DOCUMENTOS_CLIENTES = "documentos-clientes";
 
-export const TAMANO_MAXIMO_ARCHIVO = 15 * 1024 * 1024;
+export const TAMANO_MAXIMO_ARCHIVO = 10 * 1024 * 1024;
 
 export const TIPOS_ARCHIVO = [
   "application/pdf",
@@ -15,6 +15,10 @@ export const TIPOS_ARCHIVO = [
   "image/webp",
   "image/heic",
   "image/heif",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ] as const;
 export type TipoArchivo = (typeof TIPOS_ARCHIVO)[number];
 
@@ -25,6 +29,10 @@ const EXTENSION_POR_TIPO: Record<TipoArchivo, string> = {
   "image/webp": "webp",
   "image/heic": "heic",
   "image/heif": "heif",
+  "application/msword": "doc",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "application/vnd.ms-excel": "xls",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
 };
 
 const TIPO_POR_EXTENSION: Record<string, TipoArchivo> = {
@@ -35,10 +43,30 @@ const TIPO_POR_EXTENSION: Record<string, TipoArchivo> = {
   webp: "image/webp",
   heic: "image/heic",
   heif: "image/heif",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 
 /** Valor del atributo `accept` del selector de archivos. */
-export const ACEPTAR_ARCHIVOS = [...TIPOS_ARCHIVO, ".heic", ".heif"].join(",");
+export const ACEPTAR_ARCHIVOS = [
+  ...TIPOS_ARCHIVO,
+  ".heic",
+  ".heif",
+  ".doc",
+  ".docx",
+  ".xls",
+  ".xlsx",
+].join(",");
+
+/** Solo fotos, para el botón «Tomar foto» (abre la cámara del celular). */
+export const ACEPTAR_FOTOS = "image/*";
+
+/** Es una imagen (se puede mostrar en miniatura). */
+export function esImagen(tipo: string): boolean {
+  return tipo.startsWith("image/");
+}
 
 export function esTipoArchivo(valor: unknown): valor is TipoArchivo {
   return typeof valor === "string" && (TIPOS_ARCHIVO as readonly string[]).includes(valor);
@@ -72,7 +100,7 @@ export function validarArchivo(archivo: {
   if (!tipo) {
     return {
       ok: false,
-      mensaje: `«${archivo.nombre}» no es un PDF ni una foto. Carga un PDF, JPG, PNG, WEBP o HEIC.`,
+      mensaje: `«${archivo.nombre}» no se puede subir. Sube un PDF, un Word, un Excel o una foto (JPG o PNG).`,
     };
   }
   if (archivo.tamano <= 0) {
@@ -81,7 +109,7 @@ export function validarArchivo(archivo: {
   if (archivo.tamano > TAMANO_MAXIMO_ARCHIVO) {
     return {
       ok: false,
-      mensaje: `«${archivo.nombre}» pesa ${formatearTamano(archivo.tamano)} y el máximo es 15 MB. Escanéalo con menor resolución o divídelo en varios archivos.`,
+      mensaje: `«${archivo.nombre}» pesa ${formatearTamano(archivo.tamano)} y el máximo es 10 MB. Tómale una foto con menos calidad o divídelo en varios archivos.`,
     };
   }
   return { ok: true, tipo };

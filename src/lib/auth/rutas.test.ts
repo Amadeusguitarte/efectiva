@@ -27,6 +27,7 @@ describe("rutaSegura", () => {
 describe("destinoTrasIngreso", () => {
   it("envía a cada rol a su inicio", () => {
     expect(rutaInicioPorRol("admin")).toBe("/admin");
+    expect(rutaInicioPorRol("abogado")).toBe("/admin/documentos");
     expect(destinoTrasIngreso("cliente", null)).toBe("/portal");
   });
 
@@ -38,5 +39,24 @@ describe("destinoTrasIngreso", () => {
   it("no envía a un rol al área del otro", () => {
     expect(destinoTrasIngreso("cliente", "/admin")).toBe("/portal");
     expect(destinoTrasIngreso("admin", "/portal")).toBe("/admin");
+    expect(destinoTrasIngreso("abogado", "/portal")).toBe("/admin/documentos");
+  });
+
+  it("el abogado solo entra a expedientes, documentos y notificaciones", () => {
+    const ficha = "/admin/clientes/3469a398-8d41-4267-84dc-4520519b7d26";
+    expect(destinoTrasIngreso("abogado", ficha)).toBe(ficha);
+    expect(destinoTrasIngreso("abogado", "/admin/clientes")).toBe("/admin/clientes");
+    for (const ruta of [
+      "/admin",
+      "/admin/crm",
+      "/admin/pagos",
+      "/admin/configuracion",
+      "/admin/clientes/nuevo",
+      "/admin/clientes/borrados",
+      `${ficha}/propuesta`,
+      `${ficha}/diagnostico`,
+    ]) {
+      expect(destinoTrasIngreso("abogado", ruta)).toBe("/admin/documentos");
+    }
   });
 });

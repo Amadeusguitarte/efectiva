@@ -24,7 +24,7 @@ CRM propio del panel (`/admin/crm`): pipeline por etapas, casos con responsable,
 ```
 
 - **Web** (`src/app/admin/crm`, `src/app/admin/configuracion`): usa la sesión del admin y RLS, como el resto del panel. Escribe los mensajes de salida en `crm_mensajes` con `estado_envio = 'pendiente'`.
-- **Worker** (`worker/`): proceso aparte con la clave secreta de Supabase (`SUPABASE_SECRET_KEY`). Mantiene la sesión de WhatsApp (guardada en `wa_auth`), revisa la bandeja IMAP cada minuto, registra lo entrante con `crm_registrar_entrante` y envía lo pendiente. Es el único lugar donde existe la clave secreta.
+- **Worker** (`worker/`): proceso aparte con la clave secreta de Supabase (`SUPABASE_SECRET_KEY`). Mantiene la sesión de WhatsApp (guardada en `wa_auth`), revisa la bandeja IMAP cada minuto, registra lo entrante con `crm_registrar_entrante` y envía lo pendiente. También procesa las solicitudes de redacción del informe de causas que los clientes piden desde el portal (`documentos_redacciones`, cada 4 s, con la IA de Configuración → IA; `worker/redacciones.ts`). Es el único lugar donde existe la clave secreta.
 - **Base** (`supabase/migrations/20260925120000_crm.sql`): funciones `crm_mover_etapa` (cambio de etapa + tareas + correo automático + avisos, en una transacción) y `crm_registrar_entrante` (alta o actualización del caso, deduplicación por id externo, aviso al responsable). Todas las tablas `crm_*` y `wa_cuentas` son solo para admins; `wa_auth` no es accesible para ningún usuario.
 
 ## Interfaz (estilo Kommo)
@@ -122,7 +122,7 @@ La IA no responde mensajes y no hay ninguna función de respuesta automática vi
    SUPABASE_SECRET_KEY=<secret key de Supabase>
    ```
    `${{efectiva.…}}` toma el valor del servicio web, así las dos claves siempre coinciden.
-3. _Settings_: región **US West** (la de la base de datos), sin dominio ni puerto. Recomendado: _Restart Policy_ → **Always** y _Watch Paths_ (`/worker/**`, `/src/lib/crm/**`, `/src/types/**`, `/package*.json`, `/Dockerfile.worker`) para que WhatsApp no se reinicie con cada cambio de la web.
+3. _Settings_: región **US West** (la de la base de datos), sin dominio ni puerto. Recomendado: _Restart Policy_ → **Always** y _Watch Paths_ (`/worker/**`, `/src/lib/crm/**`, `/src/lib/documentos/**`, `/src/types/**`, `/package*.json`, `/Dockerfile.worker`) para que WhatsApp no se reinicie con cada cambio de la web.
 4. _Deploy_ y revisa los logs: debe decir «Worker en marcha».
 
 La configuración de cada servicio vive en el panel de Railway, no en el repositorio: Railway dejó de admitir `railway.json` (_Config as Code_) para servicios nuevos y deja de leerlo en todos el 1 de enero de 2027. Un `railway.json` en la raíz, además, se aplicaría a los dos servicios y haría que el worker construyera el `Dockerfile` de la web.

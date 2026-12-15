@@ -3,6 +3,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 
 import { FiltrosClientes } from "@/components/admin/filtros-clientes";
+import { ListaClientesAbogado } from "@/components/documentos/vista-abogado";
 import { EncabezadoPagina } from "@/components/plataforma/encabezado-pagina";
 import { EstadoBadge } from "@/components/propuestas/estado-badge";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { requerirEquipo } from "@/lib/auth/sesion";
 import { listarClientes } from "@/lib/datos/admin";
 import { formatearFecha } from "@/lib/formato";
 import { esEstadoPropuesta } from "@/lib/propuestas/estados";
@@ -29,8 +31,12 @@ function texto(valor: string | string[] | undefined) {
 }
 
 export default async function ClientesPage({ searchParams }: PageProps<"/admin/clientes">) {
+  const usuario = await requerirEquipo();
   const parametros = await searchParams;
   const busqueda = texto(parametros.q);
+  // El abogado ve una lista reducida (sin propuestas ni acciones de administración).
+  if (usuario.rol !== "admin") return <ListaClientesAbogado busqueda={busqueda} />;
+
   const estadoParam = texto(parametros.estado);
   const estado = esEstadoPropuesta(estadoParam) ? estadoParam : undefined;
   const pagina = Math.max(1, Number.parseInt(texto(parametros.pagina) ?? "1", 10) || 1);

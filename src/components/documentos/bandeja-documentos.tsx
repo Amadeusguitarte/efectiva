@@ -16,12 +16,12 @@ const PESTANAS: { vista: VistaBandeja; etiqueta: string; vacio: string }[] = [
   },
   {
     vista: "rechazados",
-    etiqueta: "Rechazados",
-    vacio: "No hay documentos rechazados esperando que el cliente los corrija.",
+    etiqueta: "Por corregir",
+    vacio: "No hay documentos esperando que el cliente los corrija.",
   },
   {
     vista: "pendientes",
-    etiqueta: "Sin cargar",
+    etiqueta: "Pendientes",
     vacio: "Ningún cliente tiene documentos pendientes por cargar.",
   },
 ];
@@ -31,10 +31,12 @@ export function BandejaDocumentos({
   vista,
   conteos,
   grupos,
+  esAdmin,
 }: {
   vista: VistaBandeja;
   conteos: Record<VistaBandeja, number>;
   grupos: GrupoBandeja[];
+  esAdmin: boolean;
 }) {
   const vacio = PESTANAS.find((p) => p.vista === vista)?.vacio ?? "";
 
@@ -89,7 +91,7 @@ export function BandejaDocumentos({
             </CardHeader>
             <ul className="divide-y">
               {grupo.documentos.map((documento) => (
-                <FilaDocumentoEquipo key={documento.id} documento={documento} />
+                <FilaDocumentoEquipo key={documento.id} documento={documento} esAdmin={esAdmin} />
               ))}
             </ul>
           </Card>

@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Logo } from "@/components/marca/logo";
+import { CampanaNotificaciones } from "@/components/plataforma/campana-notificaciones";
 import { MenuUsuario } from "@/components/plataforma/menu-usuario";
 import { NavegacionPortal } from "@/components/portal/navegacion-portal";
 import { enlacesLegales } from "@/config/navegacion";
 import { siteConfig } from "@/config/site";
 import { requerirCliente } from "@/lib/auth/sesion";
+import { obtenerAvisosPortal } from "@/lib/datos/documentos";
+
+import { marcarAvisosLeidos } from "./acciones";
 
 export const metadata: Metadata = {
   title: { default: "Mi proceso", template: "%s | Insolvencia Efectiva" },
@@ -14,18 +18,27 @@ export const metadata: Metadata = {
 };
 
 export default async function PortalLayout({ children }: LayoutProps<"/portal">) {
-  const usuario = await requerirCliente();
+  const [usuario, avisos] = await Promise.all([requerirCliente(), obtenerAvisosPortal()]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface-soft">
       <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
           <Logo href="/portal" />
-          <MenuUsuario
-            nombre={usuario.nombre}
-            email={usuario.email}
-            avatarUrl={usuario.avatarUrl}
-          />
+          <div className="flex items-center gap-1">
+            <CampanaNotificaciones
+              inicial={avisos}
+              rutaConsulta="/portal/notificaciones"
+              marcarLeidas={marcarAvisosLeidos}
+              enlacePorDefecto="/portal/documentos"
+              grande
+            />
+            <MenuUsuario
+              nombre={usuario.nombre}
+              email={usuario.email}
+              avatarUrl={usuario.avatarUrl}
+            />
+          </div>
         </div>
         <NavegacionPortal />
       </header>

@@ -20,6 +20,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json tsconfig.json ./
 COPY worker ./worker
 COPY src/lib/crm ./src/lib/crm
+COPY src/lib/documentos ./src/lib/documentos
 COPY src/types ./src/types
 
 USER node

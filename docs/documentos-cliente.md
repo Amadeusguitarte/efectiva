@@ -1,104 +1,164 @@
-# Documentos requeridos del cliente
+# Módulo de documentos: «Mis documentos»
 
-El cliente carga desde su portal (`/portal/documentos`) los documentos que pide el proceso de
-insolvencia. El equipo los revisa en la ficha del cliente (sección «Documentos») o en la bandeja
+El cliente sube desde su portal (`/portal/documentos`) los documentos del proceso de insolvencia,
+como una guía paso a paso pensada para personas mayores: letra grande, botones claros, una
+tarjeta por documento y todo lo de ese documento dentro de su tarjeta. El equipo (administradores
+y abogados) los revisa en la ficha del cliente (sección «Documentos») o en la bandeja
 `/admin/documentos`.
+
+La especificación es el Word «MÓDULO DE DOCUMENTOS – PORTAL DEL CLIENTE» de la firma (no se
+versiona; vive en `docs/`, que `.gitignore` excluye para los `.docx`).
 
 ## Cómo funciona
 
-1. **La lista sale de la matriz.** En la ficha del cliente, «Generar lista desde la matriz» lee la
-   matriz de diagnóstico guardada y crea los requisitos (`origen = automatico`):
-   - siempre: cédula (ambas caras), certificado del REDAM y soportes de ingresos según la
-     ocupación (empleado, pensionado, independiente o sin ingresos);
-   - un certificado de deuda o extracto por cada acreedor de la matriz (referencia = acreedor);
-   - certificado de tradición y libertad si los bienes mencionan un inmueble o hay una obligación
-     con hipoteca;
-   - documentos del vehículo si los bienes u obligaciones mencionan uno;
-   - documentos de cobros, procesos o embargos si las observaciones o la urgencia los mencionan.
+1. **Lista base.** Todo cliente recibe los mismos 10 documentos (`origen = automatico`), creados
+   por un trigger al crear el cliente (`documentos_crear_lista_base`):
 
-   «Actualizar desde la matriz» se puede pulsar cuantas veces se quiera: agrega lo que falte y
-   retira solo los automáticos que ya no aplican, siguen pendientes y no tienen archivos. Nunca
-   duplica (índice único en la base). La lógica está en `src/lib/documentos/requisitos.ts`.
+   | Paso | Documento                 | Cómo se completa                                                      |
+   | ---- | ------------------------- | --------------------------------------------------------------------- |
+   | 1    | Cédula de ciudadanía      | Un PDF o dos fotos (frente y reverso); «Tomar foto» en el celular     |
+   | 2    | Informe de causas         | Plantilla Word, documento propio o redacción con ayuda de IA          |
+   | 3    | Datacrédito               | «Ir al sitio», «Ver paso a paso» y «Subir Datacrédito»                |
+   | 4    | Relación de bienes        | Formato, ejemplo y carga                                              |
+   | 5    | Procesos judiciales       | «¿Tienes procesos?» Sí/No; con «Sí», formato, ejemplo y carga         |
+   | 6    | Ingresos                  | Uno o varios archivos                                                 |
+   | 7    | Sociedad conyugal         | Dos preguntas de sí o no                                              |
+   | 8    | Obligaciones alimentarias | Sí/No; con «Sí», beneficiario, relación, valor mensual, observaciones |
+   | 9    | Certificado REDAM         | «Ir al sitio», «Ver paso a paso» y «Subir certificado»                |
+   | 10   | Gastos familiares         | Formato, ejemplo y carga                                              |
 
-2. **El equipo puede pedir más.** «Pedir documento» agrega un requisito a mano con nombre,
-   referencia, indicaciones para el cliente y si es obligatorio.
-3. **El cliente carga.** En cada tarjeta ve para qué sirve el documento, «¿Cómo lo obtengo?»
-   (pasos, enlaces oficiales y consejos del catálogo `src/lib/documentos/catalogo.ts`) y un botón
-   grande para tomar una foto o elegir archivos (varios a la vez, con barra de avance).
-4. **La base cambia el estado.** Al registrar un archivo, un trigger pasa el documento a
-   «cargado» y crea una notificación para cada administrador (campana del panel, con enlace a la
-   ficha). El cliente nunca cambia estados.
-5. **El equipo revisa.** Aprobar, rechazar con motivo (el cliente lo ve en su tarjeta), deshacer la
-   revisión, cargar archivos en nombre del cliente o quitar el requisito. El contador rojo
-   «Documentos» del menú muestra los documentos cargados sin revisar.
+   Si el equipo quita alguno, «Restablecer lista base» en la ficha vuelve a crear los que falten
+   (sin duplicar: índice único en la base).
+
+2. **El equipo puede pedir más.** «Pedir documento» agrega un extra (certificado de deuda,
+   tradición y libertad, vehículo, extractos u «otro») con nombre, referencia e indicaciones. El
+   cliente recibe el aviso «Te pedimos un documento nuevo».
+3. **El cliente completa cada paso.** Archivos de hasta 10 MB: PDF, Word, Excel, JPG o PNG (se
+   valida en el navegador antes de subir y otra vez en el servidor). Las respuestas de los
+   formularios se guardan con `documento_guardar_respuestas`, que las valida en la base.
+4. **La base cambia el estado y avisa.** Un trigger registra cada acción en
+   `documentos_historial` (quién y cuándo) y envía los avisos:
+   - al equipo: «Documento por revisar» (campana del panel, con enlace a la ficha);
+   - al cliente (campana del portal): «Hemos recibido tu documento», «Tu documento fue
+     aprobado», «Necesitamos que revises uno de tus documentos», «Tienes una observación en un
+     documento» y, cuando todos los obligatorios están aprobados, «Tu documentación está
+     completa».
+5. **El equipo revisa.** Ver, descargar, aprobar, solicitar corrección (con motivo), agregar
+   observación, marcar en revisión, deshacer la revisión y cargar archivos en nombre del cliente.
+   Solo el administrador quita documentos o borra archivos. El contador del menú «Documentos»
+   cuenta los cargados y en revisión.
 
 ## Estados
 
-| Estado      | El cliente ve    | El equipo ve | Qué significa                                         |
-| ----------- | ---------------- | ------------ | ----------------------------------------------------- |
-| `pendiente` | Por cargar       | Pendiente    | Aún no hay archivos.                                  |
-| `cargado`   | En revisión      | Por revisar  | Hay archivos y el equipo debe revisarlos.             |
-| `aprobado`  | Aprobado         | Aprobado     | Correcto. El cliente ya no puede cambiarlo.           |
-| `rechazado` | Cárgalo de nuevo | Rechazado    | Tiene un motivo; al volver a cargar pasa a «cargado». |
+| Estado        | Se ve como          | Qué significa                                                         |
+| ------------- | ------------------- | --------------------------------------------------------------------- |
+| `pendiente`   | Pendiente           | Falta que el cliente lo suba o responda.                              |
+| `cargado`     | Cargado             | El cliente lo subió o respondió; espera al equipo.                    |
+| `en_revision` | En revisión         | El equipo lo abrió (al ver un archivo pasa solo) o el informe con IA. |
+| `aprobado`    | Completo            | Correcto. El cliente ya no puede cambiarlo. Cuenta en la barra.       |
+| `rechazado`   | Requiere corrección | Tiene un motivo visible; al volver a subir pasa a «Cargado».          |
 
-Si el cliente borra todos los archivos de un documento «cargado», vuelve a «pendiente».
+La barra «X de N completados» cuenta los documentos obligatorios aprobados. Si el cliente quita
+todos los archivos de un documento que esperaba revisión (y sus respuestas no bastan por sí solas),
+vuelve a «Pendiente».
+
+## Informe de causas con ayuda de IA
+
+El cliente escribe con sus palabras qué pasó (30 a 8000 caracteres) y pulsa «Redactar mi informe».
+La solicitud queda en `documentos_redacciones` y la procesa el worker (`worker/redacciones.ts`),
+con la misma clave de IA del CRM (Configuración → IA). La IA solo mejora la redacción, corrige la
+ortografía, ordena los hechos y usa un tono profesional; no inventa ni agrega hechos, fechas,
+valores, deudas ni personas (`src/lib/documentos/informe-ia.ts`).
+
+Después el cliente ve el borrador con «Editar», «Volver a generar» y «Aprobar contenido»; debe
+marcar «Confirmo que la información suministrada es verdadera y corresponde a mi situación real» y
+pulsar «Confirmar y generar documento». La aplicación genera el Word y el PDF, los carga como
+archivos del documento y este queda «En revisión». El equipo ve en la ficha el relato original al
+lado del texto aprobado.
+
+Sin clave de IA configurada, la opción no aparece: el cliente usa la plantilla Word o sube su
+propio documento. Límite: 8 redacciones por documento cada 24 horas.
+
+## Formatos y guías
+
+En Configuración → Formatos y guías (solo administradores) el equipo ajusta lo que ve el cliente
+en cada documento: el enlace del botón «Ir al sitio», la guía paso a paso (un paso por línea,
+máximo 15) y, en los documentos que lo tienen, el formato para diligenciar y el ejemplo
+diligenciado. La aplicación trae un borrador de todo: los formatos y ejemplos se generan en Word
+con datos ficticios (`src/lib/documentos/plantillas.ts`) y las guías y enlaces salen del catálogo
+(`src/lib/documentos/catalogo.ts`). Si el equipo sube su propio archivo (PDF, Word, Excel, JPG o
+PNG, máximo 10 MB), se guarda en el bucket privado `documentos-formatos` y reemplaza al borrador;
+«Volver al borrador» lo borra. Los clientes descargan todo por
+`/documentos/formatos/{tipo}/{formato|ejemplo}`, con sesión iniciada. Dejar un campo vacío vuelve
+al texto de la aplicación. En el portal, «Ver ejemplo» muestra el borrador en pantalla (sin abrir
+Word) y ofrece descargarlo.
+
+**Los borradores de formatos y guías deben revisarlos la firma antes de usarse con clientes.** La
+guía de Datacrédito, en particular, se escribió sin poder abrir el sitio (bloquea las lecturas
+automáticas).
+
+## Rol abogado
+
+El abogado entra al panel y solo ve «Documentos» y «Clientes» (ficha reducida: datos básicos,
+documentos e historial). Revisa, aprueba, solicita corrección, agrega observaciones y carga
+archivos; no ve el CRM, la matriz, la propuesta, los pagos ni la configuración, y no quita
+documentos ni borra archivos. Recibe en su campana los avisos de documentos por revisar.
+
+Para crear una cuenta de abogado:
+
+1. En Supabase → Authentication → Users → «Add user», crea el usuario con correo y contraseña
+   (marca «Auto Confirm User»).
+2. En el SQL Editor:
+
+   ```sql
+   update public.perfiles set rol = 'abogado' where email = 'correo-del-abogado@ejemplo.com';
+   ```
+
+Las cuentas de correo y contraseña no crean expediente de cliente; las de Google sí, por eso al
+abogado conviene crearlo con correo y contraseña.
 
 ## Seguridad
 
-- Bucket privado `documentos-clientes` (PDF, JPG, PNG, WEBP y HEIC; 15 MB por archivo). Ruta
+- Bucket privado `documentos-clientes` (10 MB por archivo). Ruta
   `{cliente}/{documento}/{archivo}.{ext}`, que decide siempre el servidor.
 - Carga: la Server Action valida sesión, consentimiento de datos (Ley 1581), tipo y tamaño, y
   entrega una URL firmada de subida; el navegador sube directo a Storage; otra acción comprueba
   que el archivo llegó y lo registra. Si el registro falla, el archivo se borra.
 - RLS: el cliente ve solo lo suyo, carga solo en sus documentos no aprobados y borra sus archivos
-  mientras no estén aprobados. El equipo (rol `admin`) ve y gestiona todo. Las mismas reglas
-  aplican a `storage.objects`.
+  mientras no estén aprobados. El equipo (`es_equipo()`: admin o abogado) ve, carga y revisa; solo
+  el admin borra. Las mismas reglas aplican a `storage.objects`. El historial solo lo lee el
+  equipo; las redacciones, el cliente dueño y el equipo, y nadie las escribe directo (solo las
+  funciones de la base y el worker).
 - Ver y descargar pasa por `/documentos/clientes/[archivoId]` (equipo o cliente dueño), que
   redirige a una URL firmada de 60 segundos. Nunca se entrega la ruta interna al navegador.
-- Pruebas: `supabase/tests/documentos.test.ts` (tablas, triggers, notificación y Storage) y
-  `src/lib/documentos/*.test.ts` (lista automática, archivos, estados y catálogo).
+- Pruebas: `supabase/tests/documentos.test.ts` y `supabase/tests/asistente-documental.test.ts`
+  (políticas, triggers, avisos, respuestas, IA y recursos) y `src/lib/documentos/*.test.ts`.
 
 ## Puesta en marcha
 
-Aplica la migración `supabase/migrations/20261215110000_documentos_cliente.sql` (crea las tablas,
-los triggers, el bucket y las políticas). Mientras no esté aplicada, el panel muestra «Falta
-aplicar la migración…», el portal indica que la carga aún no está habilitada y el contador queda
-en 0.
+Aplica, en este orden y por separado (Postgres no deja usar un valor nuevo de un enum en la misma
+transacción que lo crea):
 
-## Instructivo para el cliente (lo que ve en el portal)
+1. `supabase/migrations/20261216100000_rol_abogado_y_estado_en_revision.sql`
+2. `supabase/migrations/20261216110000_asistente_documental.sql`
 
-1. **Revisa la lista.** Cada tarjeta es un documento. Empieza por los que dicen «Por cargar» o
-   «Cárgalo de nuevo».
-2. **Consigue el documento.** Toca «¿Cómo lo obtengo?»: ahí están los pasos y los enlaces a las
-   páginas oficiales.
-3. **Tómale una foto o elige el archivo.** «Tomar foto» abre la cámara del celular; «Elegir foto o
-   PDF» abre la galería o los archivos. Si tiene varias páginas o dos caras, carga todo en la misma
-   tarjeta.
-4. **Espera a que termine.** La barra llega al 100 %, el archivo aparece en la tarjeta y el
-   documento pasa a «En revisión».
-5. **Consulta el resultado.** «Aprobado»: listo. «Cárgalo de nuevo»: lee el motivo, corrige y
-   vuelve a cargarlo.
+La segunda crea la lista base de los 10 documentos para todos los clientes existentes y retira los
+automáticos viejos (de la lista que salía de la matriz) que seguían pendientes y sin archivos.
+Mientras no estén aplicadas, el panel muestra el aviso de migración, el portal indica que la
+sección aún no está habilitada y el contador queda en 0.
 
-Consejos de foto: buena luz y sin flash, documento sobre una superficie oscura, foto desde arriba,
-las cuatro esquinas visibles, una foto por página y revisar que se lea. Para varias páginas:
-«Escanear documentos» en la app Notas (iPhone) o «Escanear» en Google Drive (Android), y cargar el
-PDF. Los PDF no deben tener contraseña.
+En Railway, el servicio `worker` debe tener en _Watch Paths_ también `/src/lib/documentos/**`
+(usa `informe-ia.ts`).
 
-## Enlaces oficiales del catálogo
+## Enlaces oficiales
 
 | Documento            | Enlace                                                                    |
 | -------------------- | ------------------------------------------------------------------------- |
-| REDAM                | https://carpetaciudadana.and.gov.co y https://www.redam.gov.co            |
+| Datacrédito          | https://www.midatacredito.com                                             |
+| REDAM                | https://carpetaciudadana.and.gov.co/inicio-de-sesion                      |
 | Tradición y libertad | https://certificados.supernotariado.gov.co                                |
 | Vehículo             | https://www.runt.gov.co/actores/ciudadano/consulta-de-vehiculos-por-placa |
-| Procesos judiciales  | https://consultaprocesos.ramajudicial.gov.co                              |
 
-Las centrales de riesgo (DataCrédito Experian, TransUnion) se nombran sin enlace. Revisa los
-enlaces de vez en cuando: si una entidad cambia su sitio, actualiza `catalogo.ts` (la prueba exige
-que todos sean `https://…gov.co`).
-
-## Pendiente
-
-- Avisar al cliente (correo o WhatsApp) cuando se le pide un documento o se le rechaza uno. Hoy lo
-  ve al entrar al portal.
-- Generar la lista automáticamente al guardar la matriz (hoy es un botón en la ficha).
+Soporte de la Carpeta Ciudadana (REDAM): soporteccc@mintic.gov.co, línea gratuita 01 8000 914014.
+Revisa los enlaces de vez en cuando; el equipo puede cambiarlos sin tocar el código desde
+Formatos y guías.

@@ -746,6 +746,185 @@ export type Database = {
           },
         ];
       };
+      documentos_historial: {
+        Row: {
+          accion: string;
+          autor_id: string | null;
+          cliente_id: string;
+          created_at: string;
+          detalle: string | null;
+          documento_id: string | null;
+          documento_nombre: string;
+          id: number;
+        };
+        Insert: {
+          accion: string;
+          autor_id?: string | null;
+          cliente_id: string;
+          created_at?: string;
+          detalle?: string | null;
+          documento_id?: string | null;
+          documento_nombre: string;
+          id?: never;
+        };
+        Update: {
+          accion?: string;
+          autor_id?: string | null;
+          cliente_id?: string;
+          created_at?: string;
+          detalle?: string | null;
+          documento_id?: string | null;
+          documento_nombre?: string;
+          id?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documentos_historial_autor_id_fkey";
+            columns: ["autor_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_historial_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_historial_documento_id_fkey";
+            columns: ["documento_id"];
+            isOneToOne: false;
+            referencedRelation: "documentos_requeridos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      documentos_recursos: {
+        Row: {
+          actualizado_por: string | null;
+          ejemplo_nombre: string | null;
+          ejemplo_ruta: string | null;
+          enlace: string | null;
+          formato_nombre: string | null;
+          formato_ruta: string | null;
+          guia: Json | null;
+          tipo: string;
+          updated_at: string;
+        };
+        Insert: {
+          actualizado_por?: string | null;
+          ejemplo_nombre?: string | null;
+          ejemplo_ruta?: string | null;
+          enlace?: string | null;
+          formato_nombre?: string | null;
+          formato_ruta?: string | null;
+          guia?: Json | null;
+          tipo: string;
+          updated_at?: string;
+        };
+        Update: {
+          actualizado_por?: string | null;
+          ejemplo_nombre?: string | null;
+          ejemplo_ruta?: string | null;
+          enlace?: string | null;
+          formato_nombre?: string | null;
+          formato_ruta?: string | null;
+          guia?: Json | null;
+          tipo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documentos_recursos_actualizado_por_fkey";
+            columns: ["actualizado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      documentos_redacciones: {
+        Row: {
+          aprobado_por: string | null;
+          cliente_id: string;
+          created_at: string;
+          documento_id: string;
+          error: string | null;
+          estado: string;
+          id: string;
+          intentos: number;
+          procesando_at: string | null;
+          relato: string;
+          solicitado_por: string | null;
+          texto: string | null;
+          updated_at: string;
+          veracidad_confirmada_at: string | null;
+        };
+        Insert: {
+          aprobado_por?: string | null;
+          cliente_id: string;
+          created_at?: string;
+          documento_id: string;
+          error?: string | null;
+          estado?: string;
+          id?: string;
+          intentos?: number;
+          procesando_at?: string | null;
+          relato: string;
+          solicitado_por?: string | null;
+          texto?: string | null;
+          updated_at?: string;
+          veracidad_confirmada_at?: string | null;
+        };
+        Update: {
+          aprobado_por?: string | null;
+          cliente_id?: string;
+          created_at?: string;
+          documento_id?: string;
+          error?: string | null;
+          estado?: string;
+          id?: string;
+          intentos?: number;
+          procesando_at?: string | null;
+          relato?: string;
+          solicitado_por?: string | null;
+          texto?: string | null;
+          updated_at?: string;
+          veracidad_confirmada_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documentos_redacciones_aprobado_por_fkey";
+            columns: ["aprobado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_redacciones_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_redacciones_documento_id_fkey";
+            columns: ["documento_id"];
+            isOneToOne: false;
+            referencedRelation: "documentos_requeridos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_redacciones_solicitado_por_fkey";
+            columns: ["solicitado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       documentos_requeridos: {
         Row: {
           cargado_at: string | null;
@@ -758,9 +937,13 @@ export type Database = {
           motivo_rechazo: string | null;
           nombre: string;
           obligatorio: boolean;
+          observacion: string | null;
+          observacion_at: string | null;
           orden: number;
           origen: string;
           referencia: string | null;
+          respondido_at: string | null;
+          respuestas: Json | null;
           revisado_at: string | null;
           revisado_por: string | null;
           tipo: string;
@@ -777,9 +960,13 @@ export type Database = {
           motivo_rechazo?: string | null;
           nombre: string;
           obligatorio?: boolean;
+          observacion?: string | null;
+          observacion_at?: string | null;
           orden?: number;
           origen?: string;
           referencia?: string | null;
+          respondido_at?: string | null;
+          respuestas?: Json | null;
           revisado_at?: string | null;
           revisado_por?: string | null;
           tipo: string;
@@ -796,9 +983,13 @@ export type Database = {
           motivo_rechazo?: string | null;
           nombre?: string;
           obligatorio?: boolean;
+          observacion?: string | null;
+          observacion_at?: string | null;
           orden?: number;
           origen?: string;
           referencia?: string | null;
+          respondido_at?: string | null;
+          respuestas?: Json | null;
           revisado_at?: string | null;
           revisado_por?: string | null;
           tipo?: string;
@@ -1174,6 +1365,44 @@ export type Database = {
         };
         Relationships: [];
       };
+      portal_notificaciones: {
+        Row: {
+          created_at: string;
+          cuerpo: string | null;
+          enlace: string | null;
+          id: number;
+          leida_at: string | null;
+          perfil_id: string;
+          titulo: string;
+        };
+        Insert: {
+          created_at?: string;
+          cuerpo?: string | null;
+          enlace?: string | null;
+          id?: never;
+          leida_at?: string | null;
+          perfil_id: string;
+          titulo: string;
+        };
+        Update: {
+          created_at?: string;
+          cuerpo?: string | null;
+          enlace?: string | null;
+          id?: never;
+          leida_at?: string | null;
+          perfil_id?: string;
+          titulo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "portal_notificaciones_perfil_id_fkey";
+            columns: ["perfil_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       propuesta_eventos: {
         Row: {
           created_at: string;
@@ -1455,7 +1684,14 @@ export type Database = {
           mensaje_nuevo: boolean;
         }[];
       };
+      documento_guardar_respuestas: {
+        Args: { p_documento: string; p_respuestas: Json };
+        Returns: undefined;
+      };
+      documentos_crear_lista_base: { Args: { p_cliente: string }; Returns: number };
+      es_abogado: { Args: never; Returns: boolean };
       es_admin: { Args: never; Returns: boolean };
+      es_equipo: { Args: never; Returns: boolean };
       guardar_diagnostico: {
         Args: {
           p_cliente_id: string;
@@ -1464,6 +1700,15 @@ export type Database = {
           p_actualizado_en?: string | null;
         };
         Returns: { id: string; propuesta_en_diagnostico: boolean }[];
+      };
+      ia_asistente_disponible: { Args: never; Returns: boolean };
+      informe_aprobar_redaccion: {
+        Args: { p_redaccion: string; p_texto: string; p_confirmo: boolean };
+        Returns: undefined;
+      };
+      informe_solicitar_redaccion: {
+        Args: { p_documento: string; p_relato: string };
+        Returns: string;
       };
       guardar_plan_pagos: {
         Args: { p_cliente_id: string; p_plan?: Json | null; p_cuotas?: Json | null };
@@ -1493,7 +1738,7 @@ export type Database = {
         | "datos";
       crm_tipo_tarea: "documentos" | "recontacto" | "seguimiento" | "otra";
       estado_civil: "soltero" | "casado" | "union_libre" | "divorciado" | "viudo";
-      estado_documento: "pendiente" | "cargado" | "aprobado" | "rechazado";
+      estado_documento: "pendiente" | "cargado" | "en_revision" | "aprobado" | "rechazado";
       estado_plan_pago: "activo" | "pagado" | "cancelado";
       estado_propuesta:
         | "pendiente"
@@ -1505,7 +1750,7 @@ export type Database = {
         | "cancelada";
       medio_pago: "nequi" | "bancolombia" | "banco_bogota" | "efectivo" | "transferencia" | "otro";
       mora_obligacion: "al_dia" | "menos_90_dias" | "mas_90_dias";
-      rol_usuario: "admin" | "cliente";
+      rol_usuario: "admin" | "cliente" | "abogado";
       tipo_documento: "CC" | "CE" | "PA" | "PPT";
       tipo_garantia: "sin_garantia" | "garantia_mobiliaria" | "hipoteca" | "otra_verificar";
       tipo_movimiento_caja: "ingreso" | "gasto";

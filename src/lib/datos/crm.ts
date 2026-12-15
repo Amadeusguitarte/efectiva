@@ -1,6 +1,6 @@
 import "server-only";
 
-import { requerirAdmin } from "@/lib/auth/sesion";
+import { requerirAdmin, requerirEquipo } from "@/lib/auth/sesion";
 import { filtroBusqueda, soloCaracteresIgnorados } from "@/lib/busqueda";
 import {
   contarSinResponder,
@@ -536,8 +536,9 @@ export type TareaLista = Awaited<ReturnType<typeof listarTareas>>[number];
 // Notificaciones
 // ---------------------------------------------------------------------------
 
+/** Avisos de la campana del panel (administradores y abogados). */
 export async function obtenerNotificaciones(limite = 15) {
-  const usuario = await requerirAdmin();
+  const usuario = await requerirEquipo();
   const supabase = await createClient();
   const [lista, noLeidas] = await Promise.all([
     supabase
@@ -567,9 +568,7 @@ export async function obtenerNotificaciones(limite = 15) {
   };
 }
 
-export type Notificacion = Awaited<
-  ReturnType<typeof obtenerNotificaciones>
->["notificaciones"][number];
+export type { Notificacion } from "@/components/plataforma/campana-notificaciones";
 
 // ---------------------------------------------------------------------------
 // Ajustes (IA, correo, WhatsApp)

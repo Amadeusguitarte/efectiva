@@ -12,6 +12,7 @@ import { NotasInternas } from "@/components/admin/notas-internas";
 import { SubirDocumento } from "@/components/admin/subir-documento";
 import { TarjetaDiagnostico } from "@/components/diagnostico/tarjeta-diagnostico";
 import { SeccionDocumentosCliente } from "@/components/documentos/seccion-documentos-cliente";
+import { FichaAbogado } from "@/components/documentos/vista-abogado";
 import { TarjetaPagosFicha } from "@/components/pagos/tarjeta-pagos-ficha";
 import { EncabezadoPagina } from "@/components/plataforma/encabezado-pagina";
 import { EstadoBadge } from "@/components/propuestas/estado-badge";
@@ -20,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { whatsappUrl } from "@/config/site";
+import { requerirEquipo } from "@/lib/auth/sesion";
 import { obtenerCliente } from "@/lib/datos/admin";
 import { obtenerDiagnosticoCliente } from "@/lib/datos/diagnostico";
 import { formatearFecha, formatearFechaHora, numeroWhatsApp, primerNombre } from "@/lib/formato";
@@ -31,6 +33,10 @@ export const metadata: Metadata = {
 export default async function ClientePage({ params }: PageProps<"/admin/clientes/[id]">) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
+
+  // El abogado ve una ficha reducida: datos básicos y documentos.
+  const usuario = await requerirEquipo();
+  if (usuario.rol !== "admin") return <FichaAbogado clienteId={id} />;
 
   const [cliente, diagnostico] = await Promise.all([
     obtenerCliente(id),
@@ -150,7 +156,7 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
 
           <TarjetaDiagnostico diagnostico={diagnostico} />
 
-          <SeccionDocumentosCliente clienteId={cliente.id} />
+          <SeccionDocumentosCliente clienteId={cliente.id} esAdmin />
 
           <TarjetaPagosFicha clienteId={cliente.id} />
 

@@ -1,36 +1,37 @@
-import { CircleAlert, ClipboardList, MessageCircle, ShieldCheck } from "lucide-react";
+import { CircleAlert, MessageCircle, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ColumnaAyuda } from "@/components/documentos/portal/columna-ayuda";
+import { SaludoDocumentos } from "@/components/documentos/portal/saludo-documentos";
+import { TarjetaPasoDocumento } from "@/components/documentos/portal/tarjeta-paso-documento";
 import { PreguntasDocumentos } from "@/components/documentos/preguntas-documentos";
-import { VistaDocumentosCliente } from "@/components/documentos/vista-documentos-cliente";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { whatsappUrl } from "@/config/site";
 import { obtenerMisDocumentos } from "@/lib/datos/documentos";
+import { requiereAccionDelCliente } from "@/lib/documentos/estados";
 
 export const metadata: Metadata = { title: "Mis documentos" };
 
 function Encabezado() {
   return (
     <div className="mb-6 space-y-1">
-      <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Mis documentos</h1>
-      <p className="text-muted-foreground">
-        Carga aquí los documentos que necesitamos para tu proceso. Puedes hacerlo desde el celular.
-      </p>
+      <h1 className="text-3xl font-bold tracking-tight">Mis documentos</h1>
+      <p className="text-lg text-muted-foreground">Aquí puedes subir tus documentos paso a paso.</p>
     </div>
   );
 }
 
 function BotonWhatsApp() {
   return (
-    <Button asChild variant="outline">
+    <Button asChild variant="outline" className="h-12 text-base">
       <a
         href={whatsappUrl("Hola, tengo una duda sobre los documentos de mi proceso.")}
         target="_blank"
         rel="noopener noreferrer"
       >
-        <MessageCircle />
+        <MessageCircle className="size-5" />
         Escribir por WhatsApp
       </a>
     </Button>
@@ -46,12 +47,15 @@ export default async function Page() {
         <Encabezado />
         <Alert>
           <CircleAlert />
-          <AlertTitle>La carga de documentos aún no está habilitada</AlertTitle>
-          <AlertDescription>
+          <AlertTitle className="text-base">Esta sección aún no está habilitada</AlertTitle>
+          <AlertDescription className="text-base">
             Estamos terminando de configurarla. Mientras tanto, escríbenos si necesitas enviarnos
             algo.
           </AlertDescription>
         </Alert>
+        <div className="mt-4">
+          <BotonWhatsApp />
+        </div>
       </>
     );
   }
@@ -62,9 +66,9 @@ export default async function Page() {
         <Encabezado />
         <Alert>
           <CircleAlert />
-          <AlertTitle>Estamos preparando tu expediente</AlertTitle>
-          <AlertDescription>
-            Cuando tu cuenta quede vinculada a tu proceso verás aquí la lista de documentos.
+          <AlertTitle className="text-base">Estamos preparando tu expediente</AlertTitle>
+          <AlertDescription className="text-base">
+            Cuando tu cuenta quede vinculada a tu proceso verás aquí tus documentos.
           </AlertDescription>
         </Alert>
         <div className="mt-4">
@@ -80,47 +84,62 @@ export default async function Page() {
         <Encabezado />
         <Alert className="border-warning/30 bg-warning-soft">
           <ShieldCheck className="text-warning" />
-          <AlertTitle className="text-warning">
+          <AlertTitle className="text-base text-warning">
             Primero autoriza el tratamiento de tus datos
           </AlertTitle>
-          <AlertDescription>
+          <AlertDescription className="text-base">
             Para recibir tus documentos necesitamos tu autorización, como lo exige la Ley 1581 de
             2012. Acéptala en «Mi proceso» y vuelve aquí.
           </AlertDescription>
         </Alert>
-        <Button asChild className="mt-4">
+        <Button asChild className="mt-4 h-12 text-base">
           <Link href="/portal">Ir a «Mi proceso»</Link>
         </Button>
       </>
     );
   }
 
-  if (datos.documentos.length === 0) {
-    return (
-      <>
-        <Encabezado />
-        <div className="space-y-6">
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card p-8 text-center">
-            <ClipboardList className="size-10 text-primary" aria-hidden />
-            <div className="space-y-1">
-              <p className="font-semibold text-foreground">Tu lista aún no está lista</p>
-              <p className="max-w-md text-sm text-muted-foreground">
-                Nuestro equipo la prepara después de estudiar tu caso. Cuando esté, verás aquí cada
-                documento con las instrucciones para obtenerlo.
-              </p>
-            </div>
-            <BotonWhatsApp />
-          </div>
-          <PreguntasDocumentos />
-        </div>
-      </>
-    );
-  }
+  const { documentos } = datos;
+  // Se abre primero lo que requiere corrección y, si no hay, el primer documento pendiente.
+  const primeroPorHacer = (
+    documentos.find((d) => d.estado === "rechazado") ??
+    documentos.find((d) => requiereAccionDelCliente(d.estado))
+  )?.id;
 
   return (
     <>
       <Encabezado />
-      <VistaDocumentosCliente documentos={datos.documentos} resumen={datos.resumen} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="min-w-0 space-y-6">
+          <SaludoDocumentos nombre={datos.nombre} resumen={datos.resumen} />
+          {documentos.length ? (
+            <ol className="space-y-4" aria-label="Tus documentos, paso a paso">
+              {documentos.map((documento, indice) => (
+                <TarjetaPasoDocumento
+                  key={documento.id}
+                  documento={documento}
+                  paso={indice + 1}
+                  total={documentos.length}
+                  iaDisponible={datos.iaDisponible}
+                  abiertoInicial={documento.id === primeroPorHacer}
+                />
+              ))}
+            </ol>
+          ) : (
+            <div className="rounded-2xl border border-dashed bg-card p-8 text-center">
+              <p className="text-lg font-semibold">Tu lista aún no está lista</p>
+              <p className="mt-1 text-base text-muted-foreground">
+                Nuestro equipo la está preparando. Escríbenos si tienes dudas.
+              </p>
+              <div className="mt-4">
+                <BotonWhatsApp />
+              </div>
+            </div>
+          )}
+          <PreguntasDocumentos />
+        </div>
+        <ColumnaAyuda />
+      </div>
     </>
   );
 }

@@ -11,16 +11,16 @@ import { ProgresoDocumentos } from "./progreso-documentos";
 function descripcion(resumen: ResumenDocumentos): string {
   if (resumen.rechazados) {
     return resumen.rechazados === 1
-      ? "Hay 1 documento que debes cargar de nuevo."
-      : `Hay ${resumen.rechazados} documentos que debes cargar de nuevo.`;
+      ? "Hay 1 documento que requiere corrección."
+      : `Hay ${resumen.rechazados} documentos que requieren corrección.`;
   }
   if (resumen.pendientes) {
     return resumen.pendientes === 1
-      ? "Te falta 1 documento por cargar."
-      : `Te faltan ${resumen.pendientes} documentos por cargar.`;
+      ? "Te falta 1 documento."
+      : `Te faltan ${resumen.pendientes} documentos.`;
   }
   if (resumen.enRevision) return "Estamos revisando los documentos que cargaste.";
-  return "Todos tus documentos están aprobados.";
+  return "Tu documentación está completa.";
 }
 
 /** Tarjeta compacta de «Mi proceso» con el avance de los documentos; nada si no hay lista. */
@@ -49,7 +49,7 @@ export function ResumenDocumentosPortal({ resumen }: { resumen: ResumenDocumento
         <ProgresoDocumentos resumen={resumen} />
         <Button asChild size="lg" variant={porHacer ? "default" : "outline"}>
           <Link href="/portal/documentos">
-            {porHacer ? "Cargar documentos" : "Ver documentos"}
+            {porHacer ? "Continuar con mis documentos" : "Ver mis documentos"}
             <ArrowRight />
           </Link>
         </Button>

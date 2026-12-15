@@ -39,3 +39,21 @@ export async function aceptarPoliticaDatos(
   revalidatePath("/portal");
   return { ok: true };
 }
+
+/** Marca como leídos los avisos del cliente (la campana del portal, al abrirla). */
+export async function marcarAvisosLeidos(ids?: number[]): Promise<EstadoAccion> {
+  const usuario = await requerirCliente();
+  const lista = Array.isArray(ids)
+    ? ids.filter((id) => Number.isSafeInteger(id) && id > 0).slice(0, 100)
+    : [];
+  const supabase = await createClient();
+  let consulta = supabase
+    .from("portal_notificaciones")
+    .update({ leida_at: new Date().toISOString() })
+    .eq("perfil_id", usuario.id)
+    .is("leida_at", null);
+  if (lista.length > 0) consulta = consulta.in("id", lista);
+  const { error } = await consulta;
+  if (error) return { ok: false, mensaje: "No pudimos actualizar los avisos." };
+  return { ok: true };
+}

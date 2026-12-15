@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { erroresDeValidacion, valoresTexto, type EstadoAccion } from "@/lib/acciones";
-import { requerirAdmin } from "@/lib/auth/sesion";
+import { requerirAdmin, requerirEquipo } from "@/lib/auth/sesion";
 import { BUCKET_DOCUMENTOS_CLIENTES } from "@/lib/documentos/archivos";
 import {
   confirmarCarga,
@@ -13,11 +13,18 @@ import {
   type ResultadoOperacion,
   type ResultadoPreparacion,
 } from "@/lib/documentos/carga-servidor";
-import { documentosDesdeMatriz, planSincronizacion } from "@/lib/documentos/requisitos";
 import { createClient } from "@/lib/supabase/server";
-import { nuevoDocumentoSchema, rechazoSchema } from "@/lib/validaciones/documentos";
+import {
+  nuevoDocumentoSchema,
+  observacionSchema,
+  rechazoSchema,
+} from "@/lib/validaciones/documentos";
 
-/** Gestión de los documentos requeridos por parte del equipo (rol admin en cada acción). */
+/**
+ * Revisión y gestión de los documentos requeridos por el equipo. Cada acción valida la sesión:
+ * administradores y abogados revisan, piden documentos y cargan en nombre del cliente; solo el
+ * administrador quita documentos o borra archivos (igual que en las políticas de la base).
+ */
 
 const esUuid = (valor: string) => z.uuid().safeParse(valor).success;
 const NO_ENCONTRADO = "No encontramos el documento. Recarga la página.";
@@ -40,98 +47,26 @@ async function clienteDelDocumento(documentoId: string) {
   return { supabase, documento: data };
 }
 
-/** Crea o actualiza la lista automática a partir de la matriz de diagnóstico, sin duplicar. */
-export async function generarDocumentosDesdeMatriz(clienteId: string): Promise<ResultadoOperacion> {
-  const usuario = await requerirAdmin();
+/** Vuelve a crear los documentos de la lista base que falten (los 10 del proceso). */
+export async function restablecerListaBase(clienteId: string): Promise<ResultadoOperacion> {
+  await requerirEquipo();
   if (!esUuid(clienteId)) return { ok: false, mensaje: "Cliente no válido." };
 
   const supabase = await createClient();
-  const { data: diagnostico, error: errorMatriz } = await supabase
-    .from("diagnosticos")
-    .select(
-      "ocupacion, bienes, observaciones_juridicas, situacion_urgencia, obligaciones(orden, acreedor, concepto, tipo_garantia)",
-    )
-    .eq("cliente_id", clienteId)
-    .maybeSingle();
-  if (errorMatriz) {
-    console.error("Error al leer la matriz para documentos:", errorMatriz.message);
-    return { ok: false, mensaje: "No pudimos leer la matriz de diagnóstico." };
-  }
-  if (!diagnostico) {
-    return {
-      ok: false,
-      mensaje: "Guarda primero la matriz de diagnóstico del cliente: de ahí sale la lista.",
-    };
-  }
-
-  const sugeridos = documentosDesdeMatriz({
-    ocupacion: diagnostico.ocupacion,
-    bienes: diagnostico.bienes,
-    observacionesJuridicas: diagnostico.observaciones_juridicas,
-    situacionUrgencia: diagnostico.situacion_urgencia,
-    obligaciones: [...diagnostico.obligaciones]
-      .sort((a, b) => a.orden - b.orden)
-      .map((o) => ({ acreedor: o.acreedor, concepto: o.concepto, tipoGarantia: o.tipo_garantia })),
+  const { data, error } = await supabase.rpc("documentos_crear_lista_base", {
+    p_cliente: clienteId,
   });
-
-  const { data: existentes, error: errorLista } = await supabase
-    .from("documentos_requeridos")
-    .select("id, tipo, referencia, origen, estado, documentos_archivos(count)")
-    .eq("cliente_id", clienteId);
-  if (errorLista) {
-    console.error("Error al leer los documentos del cliente:", errorLista.message);
-    return { ok: false, mensaje: "No pudimos leer la lista actual de documentos." };
+  if (error) {
+    console.error("Error al restablecer la lista base:", error.message);
+    return { ok: false, mensaje: "No pudimos restablecer la lista. Inténtalo de nuevo." };
   }
-
-  const plan = planSincronizacion(
-    existentes.map((r) => ({
-      id: r.id,
-      tipo: r.tipo,
-      referencia: r.referencia,
-      origen: r.origen === "automatico" ? "automatico" : "equipo",
-      estado: r.estado,
-      archivos: r.documentos_archivos[0]?.count ?? 0,
-    })),
-    sugeridos,
-  );
-
-  if (plan.insertar.length) {
-    const { error } = await supabase.from("documentos_requeridos").insert(
-      plan.insertar.map((r) => ({
-        cliente_id: clienteId,
-        tipo: r.tipo,
-        nombre: r.nombre,
-        referencia: r.referencia,
-        instrucciones: r.instrucciones,
-        obligatorio: r.obligatorio,
-        orden: r.orden,
-        origen: "automatico",
-        creado_por: usuario.id,
-      })),
-    );
-    if (error) {
-      console.error("Error al crear los documentos automáticos:", error.message);
-      return { ok: false, mensaje: "No pudimos actualizar la lista. Inténtalo de nuevo." };
-    }
-  }
-  if (plan.quitar.length) {
-    const { error } = await supabase
-      .from("documentos_requeridos")
-      .delete()
-      .in("id", plan.quitar)
-      .eq("estado", "pendiente");
-    if (error) console.error("Error al retirar documentos automáticos:", error.message);
-  }
-
   refrescar(clienteId);
-  if (!plan.insertar.length && !plan.quitar.length) {
-    return { ok: true, mensaje: "La lista ya estaba al día con la matriz." };
-  }
-  const partes = [
-    plan.insertar.length ? `${plan.insertar.length} agregado(s)` : null,
-    plan.quitar.length ? `${plan.quitar.length} retirado(s) que ya no aplican` : null,
-  ].filter(Boolean);
-  return { ok: true, mensaje: `Lista actualizada: ${partes.join(" y ")}.` };
+  return {
+    ok: true,
+    mensaje: data
+      ? `Agregamos ${data === 1 ? "1 documento" : `${data} documentos`} de la lista base.`
+      : "La lista base ya estaba completa.",
+  };
 }
 
 const CAMPOS_NUEVO = ["tipo", "nombre", "referencia", "instrucciones", "obligatorio"] as const;
@@ -142,7 +77,7 @@ export async function pedirDocumento(
   _estado: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
-  const usuario = await requerirAdmin();
+  const usuario = await requerirEquipo();
   if (!esUuid(clienteId)) return { ok: false, mensaje: "Cliente no válido." };
 
   const valores = valoresTexto(formData, CAMPOS_NUEVO);
@@ -172,7 +107,7 @@ export async function pedirDocumento(
 }
 
 export async function aprobarDocumento(documentoId: string): Promise<ResultadoOperacion> {
-  await requerirAdmin();
+  await requerirEquipo();
   if (!esUuid(documentoId)) return { ok: false, mensaje: NO_ENCONTRADO };
   const { supabase, documento } = await clienteDelDocumento(documentoId);
   if (!documento) return { ok: false, mensaje: NO_ENCONTRADO };
@@ -194,7 +129,7 @@ export async function rechazarDocumento(
   _estado: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
-  await requerirAdmin();
+  await requerirEquipo();
   if (!esUuid(documentoId)) return { ok: false, mensaje: NO_ENCONTRADO };
 
   const valores = valoresTexto(formData, ["motivo"]);
@@ -209,26 +144,30 @@ export async function rechazarDocumento(
     .update({ estado: "rechazado", motivo_rechazo: datos.data.motivo })
     .eq("id", documentoId);
   if (error) {
-    console.error("Error al rechazar el documento:", error.message);
-    return { ok: false, mensaje: "No pudimos rechazar el documento.", valores };
+    console.error("Error al pedir la corrección:", error.message);
+    return { ok: false, mensaje: "No pudimos pedir la corrección.", valores };
   }
   refrescar(documento.cliente_id);
-  return { ok: true, mensaje: "Documento rechazado. El cliente verá el motivo en su portal." };
+  return {
+    ok: true,
+    mensaje: "Pedimos la corrección. El cliente verá el motivo en su portal y recibirá un aviso.",
+  };
 }
 
-/** Deshace la revisión: vuelve a «por revisar» si tiene archivos, o a «pendiente» si no. */
+/** Deshace la revisión: vuelve a «cargado» si tiene archivos o respuestas, o a «pendiente» si no. */
 export async function reabrirDocumento(documentoId: string): Promise<ResultadoOperacion> {
-  await requerirAdmin();
+  await requerirEquipo();
   if (!esUuid(documentoId)) return { ok: false, mensaje: NO_ENCONTRADO };
   const supabase = await createClient();
   const { data: documento } = await supabase
     .from("documentos_requeridos")
-    .select("cliente_id, documentos_archivos(count)")
+    .select("cliente_id, respondido_at, documentos_archivos(count)")
     .eq("id", documentoId)
     .maybeSingle();
   if (!documento) return { ok: false, mensaje: NO_ENCONTRADO };
 
-  const conArchivos = (documento.documentos_archivos[0]?.count ?? 0) > 0;
+  const conArchivos =
+    (documento.documentos_archivos[0]?.count ?? 0) > 0 || documento.respondido_at !== null;
   const { error } = await supabase
     .from("documentos_requeridos")
     .update({
@@ -248,7 +187,61 @@ export async function reabrirDocumento(documentoId: string): Promise<ResultadoOp
   };
 }
 
-/** Quita el requisito y borra sus archivos (de la base y de Storage). */
+/** El equipo empieza a revisar: «Cargado» pasa a «En revisión». */
+export async function marcarEnRevision(documentoId: string): Promise<ResultadoOperacion> {
+  await requerirEquipo();
+  if (!esUuid(documentoId)) return { ok: false, mensaje: NO_ENCONTRADO };
+  const { supabase, documento } = await clienteDelDocumento(documentoId);
+  if (!documento) return { ok: false, mensaje: NO_ENCONTRADO };
+  if (documento.estado !== "cargado") return { ok: true };
+
+  const { error } = await supabase
+    .from("documentos_requeridos")
+    .update({ estado: "en_revision" })
+    .eq("id", documentoId)
+    .eq("estado", "cargado");
+  if (error) {
+    console.error("Error al marcar en revisión:", error.message);
+    return { ok: false, mensaje: "No pudimos actualizar el estado." };
+  }
+  refrescar(documento.cliente_id);
+  return { ok: true, mensaje: "Documento en revisión." };
+}
+
+/** Observación que el cliente ve en la tarjeta del documento (vacía la quita). */
+export async function guardarObservacion(
+  documentoId: string,
+  _estado: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  await requerirEquipo();
+  if (!esUuid(documentoId)) return { ok: false, mensaje: NO_ENCONTRADO };
+
+  const valores = valoresTexto(formData, ["observacion"]);
+  const datos = observacionSchema.safeParse({ observacion: valores.observacion ?? "" });
+  if (!datos.success) return erroresDeValidacion(datos.error, valores);
+
+  const { supabase, documento } = await clienteDelDocumento(documentoId);
+  if (!documento) return { ok: false, mensaje: NO_ENCONTRADO, valores };
+
+  const { error } = await supabase
+    .from("documentos_requeridos")
+    .update({ observacion: datos.data.observacion })
+    .eq("id", documentoId);
+  if (error) {
+    console.error("Error al guardar la observación:", error.message);
+    return { ok: false, mensaje: "No pudimos guardar la observación.", valores };
+  }
+  refrescar(documento.cliente_id);
+  return {
+    ok: true,
+    mensaje: datos.data.observacion
+      ? "Observación guardada. El cliente la verá en su portal."
+      : "Observación quitada.",
+  };
+}
+
+/** Quita el requisito y borra sus archivos (de la base y de Storage). Solo administradores. */
 export async function quitarDocumento(documentoId: string): Promise<ResultadoOperacion> {
   await requerirAdmin();
   if (!esUuid(documentoId)) return { ok: false, mensaje: NO_ENCONTRADO };
@@ -282,7 +275,7 @@ export async function prepararCargaEquipo(
   documentoId: string,
   archivo: { nombre: string; tipo: string; tamano: number },
 ): Promise<ResultadoPreparacion> {
-  await requerirAdmin();
+  await requerirEquipo();
   const supabase = await createClient();
   return prepararCarga(supabase, documentoId, archivo, { permitirAprobado: true });
 }
@@ -292,7 +285,7 @@ export async function confirmarCargaEquipo(
   cargaId: string,
   archivo: { nombre: string; tipo: string; tamano: number },
 ): Promise<ResultadoOperacion> {
-  await requerirAdmin();
+  await requerirEquipo();
   if (!esUuid(documentoId)) return { ok: false, mensaje: NO_ENCONTRADO };
   const { supabase, documento } = await clienteDelDocumento(documentoId);
   if (!documento) return { ok: false, mensaje: NO_ENCONTRADO };

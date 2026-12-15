@@ -1,12 +1,14 @@
 import { iniciarCorreo } from "./correo";
 import { cargarEntorno } from "./entorno";
+import { iniciarRedacciones } from "./redacciones";
 import { crearRegistro } from "./registro";
 import { crearSupabase } from "./supabase";
 import { iniciarWhatsApp } from "./whatsapp";
 
 /**
  * Worker del CRM: mantiene la conexión de WhatsApp (QR) y la cuenta de correo, registra lo que
- * llega y envía lo que el equipo escribe desde el panel. Se ejecuta como proceso aparte
+ * llega y envía lo que el equipo escribe desde el panel. También redacta con IA el informe de
+ * causas que piden los clientes desde el portal. Se ejecuta como proceso aparte
  * (`npm run worker` en local; servicio `worker` en Railway).
  */
 
@@ -22,6 +24,7 @@ async function main() {
   const detener: (() => Promise<void>)[] = [];
   detener.push(await iniciarWhatsApp(sb));
   detener.push(await iniciarCorreo(sb, entorno));
+  detener.push(await iniciarRedacciones(sb, entorno));
   log.info("Worker en marcha");
 
   let cerrando = false;

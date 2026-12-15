@@ -32,6 +32,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { siteConfig } from "@/config/site";
 import { cn } from "cn";
 
+/** Qué menú ve cada rol del equipo: el abogado solo expedientes y documentos. */
+export type VistaMenu = "admin" | "abogado";
+
 /** Contadores en rojo del menú (como en Kommo): mensajes sin responder y tareas vencidas. */
 export type ContadoresMenu = {
   chat: number;
@@ -108,6 +111,16 @@ const GRUPOS: GrupoNavegacion[] = [
   {
     titulo: "Sistema",
     items: [{ nombre: "Configuración", href: "/admin/configuracion", icono: Settings }],
+  },
+];
+
+/** Menú del abogado: expedientes y documentos (sin CRM, pagos ni configuración). */
+const GRUPOS_ABOGADO: GrupoNavegacion[] = [
+  {
+    items: [
+      { nombre: "Documentos", href: "/admin/documentos", icono: FileText, contador: "documentos" },
+      { nombre: "Clientes", href: "/admin/clientes", icono: Users },
+    ],
   },
 ];
 
@@ -303,16 +316,19 @@ function Enlaces({
   alNavegar,
   minimizado = false,
   contadores,
+  vista,
 }: {
   alNavegar?: () => void;
   minimizado?: boolean;
   contadores: ContadoresMenu;
+  vista: VistaMenu;
 }) {
   const pathname = usePathname();
+  const grupos = vista === "abogado" ? GRUPOS_ABOGADO : GRUPOS;
 
   return (
     <nav aria-label="Panel" className="flex flex-1 flex-col gap-1">
-      {GRUPOS.map((grupo, indice) => (
+      {grupos.map((grupo, indice) => (
         <div
           key={grupo.titulo ?? grupo.plegable?.nombre ?? indice}
           className={cn("grid gap-1", grupo.titulo && (minimizado ? "mt-2" : "mt-5"))}
@@ -394,6 +410,7 @@ type BarraLateralAdminProps = {
   /** Id del contenedor del menú, para `aria-controls` del botón de minimizar. */
   idMenu: string;
   contadores: ContadoresMenu;
+  vista: VistaMenu;
   alAlternar: () => void;
 };
 
@@ -402,6 +419,7 @@ export function BarraLateralAdmin({
   idMenu,
   alAlternar,
   contadores,
+  vista,
 }: BarraLateralAdminProps) {
   const accion = minimizado ? "Expandir menú" : "Minimizar menú";
 
@@ -461,13 +479,19 @@ export function BarraLateralAdmin({
           minimizado ? "[scrollbar-width:none] pt-1 pb-3 [&::-webkit-scrollbar]:hidden" : "py-5",
         )}
       >
-        <Enlaces minimizado={minimizado} contadores={contadores} />
+        <Enlaces minimizado={minimizado} contadores={contadores} vista={vista} />
       </div>
     </div>
   );
 }
 
-export function MenuMovilAdmin({ contadores }: { contadores: ContadoresMenu }) {
+export function MenuMovilAdmin({
+  contadores,
+  vista,
+}: {
+  contadores: ContadoresMenu;
+  vista: VistaMenu;
+}) {
   const [abierto, setAbierto] = useState(false);
 
   return (
@@ -484,7 +508,7 @@ export function MenuMovilAdmin({ contadores }: { contadores: ContadoresMenu }) {
         <div className="flex h-full flex-col gap-8 overflow-y-auto px-4 py-6">
           <Logo href="/admin" className="px-2" />
           <TooltipProvider>
-            <Enlaces alNavegar={() => setAbierto(false)} contadores={contadores} />
+            <Enlaces alNavegar={() => setAbierto(false)} contadores={contadores} vista={vista} />
           </TooltipProvider>
         </div>
       </SheetContent>

@@ -1,6 +1,14 @@
 "use client";
 
-import { Download, FileImage, FileText, Loader2, Trash2 } from "lucide-react";
+import {
+  Download,
+  FileImage,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
@@ -37,15 +45,25 @@ type ListaArchivosProps = {
   eliminar?: (archivoId: string) => Promise<ResultadoOperacion>;
   /** En el panel se indica quién cargó cada archivo. */
   mostrarAutor?: boolean;
+  /** Textos y botones más grandes (portal del cliente). */
+  grande?: boolean;
   className?: string;
 };
+
+function iconoDeArchivo(tipo: string): LucideIcon {
+  if (tipo.startsWith("image/")) return FileImage;
+  if (tipo.includes("excel") || tipo.includes("spreadsheet")) return FileSpreadsheet;
+  return FileText;
+}
 
 function BotonEliminar({
   archivo,
   eliminar,
+  grande,
 }: {
   archivo: ArchivoEnLista;
   eliminar: (archivoId: string) => Promise<ResultadoOperacion>;
+  grande?: boolean;
 }) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
@@ -53,22 +71,35 @@ function BotonEliminar({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="text-muted-foreground hover:text-destructive"
-          disabled={pendiente}
-          aria-label={`Eliminar ${archivo.nombre}`}
-        >
-          {pendiente ? <Loader2 className="animate-spin" /> : <Trash2 />}
-        </Button>
+        {grande ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 text-base text-muted-foreground hover:text-destructive"
+            disabled={pendiente}
+            aria-label={`Quitar ${archivo.nombre}`}
+          >
+            {pendiente ? <Loader2 className="animate-spin" /> : <Trash2 />}
+            Quitar
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground hover:text-destructive"
+            disabled={pendiente}
+            aria-label={`Eliminar ${archivo.nombre}`}
+          >
+            {pendiente ? <Loader2 className="animate-spin" /> : <Trash2 />}
+          </Button>
+        )}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>¿Eliminar este archivo?</AlertDialogTitle>
           <AlertDialogDescription>
-            «{archivo.nombre}» se borrará y tendrás que cargarlo de nuevo si lo necesitas.
+            «{archivo.nombre}» se borrará. Si lo necesitas, puedes subir otro en su lugar.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -96,16 +127,31 @@ function BotonEliminar({
 }
 
 /** Archivos cargados de un documento. Ver y descargar pasan por la ruta segura del servidor. */
-export function ListaArchivos({ archivos, eliminar, mostrarAutor, className }: ListaArchivosProps) {
+export function ListaArchivos({
+  archivos,
+  eliminar,
+  mostrarAutor,
+  grande = false,
+  className,
+}: ListaArchivosProps) {
   if (!archivos.length) return null;
   return (
     <ul className={cn("divide-y rounded-lg border bg-card", className)}>
       {archivos.map((archivo) => {
-        const Icono = archivo.tipo === "application/pdf" ? FileText : FileImage;
+        const Icono = iconoDeArchivo(archivo.tipo);
         const ruta = `/documentos/clientes/${archivo.id}` as Route;
         return (
-          <li key={archivo.id} className="flex items-center gap-2 p-2 pl-3 text-sm">
-            <Icono className="size-4 shrink-0 text-primary" aria-hidden />
+          <li
+            key={archivo.id}
+            className={cn(
+              "flex items-center gap-2 pl-3",
+              grande ? "flex-wrap p-3 text-base" : "p-2 text-sm",
+            )}
+          >
+            <Icono
+              className={cn("shrink-0 text-primary", grande ? "size-6" : "size-4")}
+              aria-hidden
+            />
             <div className="min-w-0 flex-1">
               <a
                 href={ruta}
@@ -115,7 +161,7 @@ export function ListaArchivos({ archivos, eliminar, mostrarAutor, className }: L
               >
                 {archivo.nombre}
               </a>
-              <p className="text-xs text-muted-foreground">
+              <p className={cn("text-muted-foreground", grande ? "text-sm" : "text-xs")}>
                 {formatearTamano(archivo.tamano)} · {formatearFechaHora(archivo.subidoAt)}
                 {mostrarAutor
                   ? archivo.delCliente
@@ -124,12 +170,22 @@ export function ListaArchivos({ archivos, eliminar, mostrarAutor, className }: L
                   : null}
               </p>
             </div>
-            <Button asChild variant="ghost" size="icon-sm" className="text-muted-foreground">
-              <a href={`${ruta}?descargar=1`} aria-label={`Descargar ${archivo.nombre}`}>
-                <Download />
-              </a>
-            </Button>
-            {eliminar ? <BotonEliminar archivo={archivo} eliminar={eliminar} /> : null}
+            {grande ? (
+              <Button asChild variant="outline" className="h-10 text-base">
+                <a href={ruta} target="_blank" rel="noopener noreferrer">
+                  Ver
+                </a>
+              </Button>
+            ) : (
+              <Button asChild variant="ghost" size="icon-sm" className="text-muted-foreground">
+                <a href={`${ruta}?descargar=1`} aria-label={`Descargar ${archivo.nombre}`}>
+                  <Download />
+                </a>
+              </Button>
+            )}
+            {eliminar ? (
+              <BotonEliminar archivo={archivo} eliminar={eliminar} grande={grande} />
+            ) : null}
           </li>
         );
       })}

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { obtenerOrigen } from "@/lib/auth/origen";
+import { esRolEquipo } from "@/lib/auth/rutas";
 import { obtenerUsuario } from "@/lib/auth/sesion";
 import { BUCKET_DOCUMENTOS_CLIENTES } from "@/lib/documentos/archivos";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +18,7 @@ function noEncontrado() {
 
 /**
  * Ver o descargar un archivo de los documentos del cliente (`?descargar=1` lo descarga). Solo el
- * equipo o el cliente dueño: RLS de `documentos_archivos` y de Storage lo garantizan, así que si la
+ * equipo (administradores y abogados) o el cliente dueño: RLS de `documentos_archivos` y de Storage lo garantizan, así que si la
  * fila no es visible para la sesión, el archivo no existe. Redirige a una URL firmada de 60 s.
  */
 export async function GET(
@@ -33,12 +34,13 @@ export async function GET(
     login.searchParams.set("siguiente", request.nextUrl.pathname);
     return NextResponse.redirect(login);
   }
-  if (usuario.rol !== "admin" && usuario.rol !== "cliente") return noEncontrado();
+  const delEquipo = esRolEquipo(usuario.rol);
+  if (!delEquipo && usuario.rol !== "cliente") return noEncontrado();
 
   const supabase = await createClient();
   const { data: archivo } = await supabase
     .from("documentos_archivos")
-    .select("ruta, nombre_original")
+    .select("ruta, nombre_original, documento_id")
     .eq("id", archivoId)
     .maybeSingle();
   if (!archivo) return noEncontrado();
@@ -52,6 +54,16 @@ export async function GET(
       descargar ? { download: archivo.nombre_original } : undefined,
     );
   if (error || !data) return noEncontrado();
+
+  // Cuando el equipo abre un archivo de un documento «Cargado», el documento pasa a «En revisión».
+  if (delEquipo) {
+    const { error: errorEstado } = await supabase
+      .from("documentos_requeridos")
+      .update({ estado: "en_revision" })
+      .eq("id", archivo.documento_id)
+      .eq("estado", "cargado");
+    if (errorEstado) console.error("No se pudo marcar en revisión:", errorEstado.message);
+  }
 
   const respuesta = NextResponse.redirect(data.signedUrl);
   respuesta.headers.set("Cache-Control", "no-store");

@@ -1,11 +1,11 @@
 "use client";
 
-import { FilePlus2, Loader2, Wand2 } from "lucide-react";
+import { FilePlus2, ListRestart, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { generarDocumentosDesdeMatriz, pedirDocumento } from "@/app/admin/documentos/acciones";
+import { pedirDocumento, restablecerListaBase } from "@/app/admin/documentos/acciones";
 import { BotonEnviar } from "@/components/formularios/boton-enviar";
 import { Campo } from "@/components/formularios/campo";
 import { MensajeFormulario } from "@/components/formularios/mensaje-formulario";
@@ -137,25 +137,23 @@ function FormularioPedirDocumento({
   );
 }
 
-/** Botones del panel para generar la lista desde la matriz y pedir documentos a mano. */
+/** Pedir un documento adicional y restablecer la lista base si se quitó alguno. */
 export function GestionListaDocumentos({
   clienteId,
-  tieneMatriz,
-  hayDocumentos,
+  faltaListaBase,
 }: {
   clienteId: string;
-  tieneMatriz: boolean;
-  hayDocumentos: boolean;
+  faltaListaBase: boolean;
 }) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
   const [pidiendo, setPidiendo] = useState(false);
 
-  function generar() {
+  function restablecer() {
     iniciar(async () => {
-      const resultado = await generarDocumentosDesdeMatriz(clienteId);
+      const resultado = await restablecerListaBase(clienteId);
       if (resultado.ok) {
-        toast.success(resultado.mensaje ?? "Lista actualizada.");
+        toast.success(resultado.mensaje ?? "Lista restablecida.");
         router.refresh();
       } else {
         toast.error(resultado.mensaje);
@@ -166,28 +164,25 @@ export function GestionListaDocumentos({
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          size="sm"
-          disabled={pendiente || !tieneMatriz}
-          onClick={generar}
-          title={tieneMatriz ? undefined : "Guarda primero la matriz de diagnóstico del cliente."}
-        >
-          {pendiente ? <Loader2 className="animate-spin" /> : <Wand2 />}
-          {hayDocumentos ? "Actualizar desde la matriz" : "Generar lista desde la matriz"}
-        </Button>
         {pidiendo ? null : (
           <Button type="button" size="sm" variant="outline" onClick={() => setPidiendo(true)}>
             <FilePlus2 />
             Pedir documento
           </Button>
         )}
+        {faltaListaBase ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={pendiente}
+            onClick={restablecer}
+          >
+            {pendiente ? <Loader2 className="animate-spin" /> : <ListRestart />}
+            Restablecer lista base
+          </Button>
+        ) : null}
       </div>
-      {tieneMatriz ? null : (
-        <p className="text-xs text-muted-foreground">
-          La lista automática sale de la matriz de diagnóstico: guárdala primero.
-        </p>
-      )}
       {pidiendo ? (
         <FormularioPedirDocumento clienteId={clienteId} alCerrar={() => setPidiendo(false)} />
       ) : null}

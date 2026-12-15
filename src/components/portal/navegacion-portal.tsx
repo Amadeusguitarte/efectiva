@@ -28,13 +28,13 @@ export function NavegacionPortal() {
                 href={href}
                 aria-current={activa ? "page" : undefined}
                 className={cn(
-                  "-mb-px flex items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                  "-mb-px flex items-center gap-2 border-b-2 px-3 py-3.5 text-base font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                   activa
                     ? "border-primary text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icono className="size-4" aria-hidden />
+                <Icono className="size-5" aria-hidden />
                 {nombre}
               </Link>
             </li>

@@ -334,9 +334,15 @@ describe("storage: documentos-clientes", () => {
     }>(
       "select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'documentos-clientes'",
     );
-    expect(bucket).toMatchObject({ public: false, file_size_limit: 15728640 });
+    expect(bucket).toMatchObject({ public: false, file_size_limit: 10485760 });
     expect(bucket!.allowed_mime_types).toContain("application/pdf");
     expect(bucket!.allowed_mime_types).toContain("image/heic");
+    expect(bucket!.allowed_mime_types).toContain(
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
+    expect(bucket!.allowed_mime_types).toContain(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
   });
 
   it("el cliente sube solo a sus documentos no aprobados y lee solo su carpeta", async () => {

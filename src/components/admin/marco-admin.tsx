@@ -13,7 +13,11 @@ import {
 
 import { usePathname } from "next/navigation";
 
-import { BarraLateralAdmin, type ContadoresMenu } from "@/components/admin/navegacion-admin";
+import {
+  BarraLateralAdmin,
+  type ContadoresMenu,
+  type VistaMenu,
+} from "@/components/admin/navegacion-admin";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   ANCHO_MENU_MAXIMO,
@@ -52,6 +56,8 @@ type MarcoAdminProps = {
   encabezado: ReactNode;
   /** Contadores rojos del menú (sin responder y tareas vencidas). */
   contadores: ContadoresMenu;
+  /** El abogado ve un menú reducido. */
+  vista: VistaMenu;
   children: ReactNode;
 };
 
@@ -65,6 +71,7 @@ export function MarcoAdmin({
   preferenciaInicial,
   encabezado,
   contadores,
+  vista,
   children,
 }: MarcoAdminProps) {
   // El CRM ocupa toda la pantalla, como Kommo: sin márgenes ni ancho máximo y con su tipografía.
@@ -76,9 +83,9 @@ export function MarcoAdmin({
   const arrastrando = arrastre !== null;
 
   // Lo que se ve: durante el arrastre, el resultado que tendría soltar ahí.
-  const vista = arrastrando ? preferenciaTrasArrastre(preferencia, arrastre) : preferencia;
-  const minimizado = vista.minimizado;
-  const ancho = anchoVisible(vista);
+  const menuVisible = arrastrando ? preferenciaTrasArrastre(preferencia, arrastre) : preferencia;
+  const minimizado = menuVisible.minimizado;
+  const ancho = anchoVisible(menuVisible);
 
   // La cookie se escribe al terminar cada cambio, no en cada movimiento del arrastre.
   useEffect(() => {
@@ -194,6 +201,7 @@ export function MarcoAdmin({
                   idMenu={ID_MENU}
                   alAlternar={alternar}
                   contadores={contadores}
+                  vista={vista}
                 />
               </div>
             </div>

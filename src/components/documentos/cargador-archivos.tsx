@@ -32,6 +32,10 @@ type CargadorArchivosProps = {
   compacto?: boolean;
   /** Ya hay archivos: el texto invita a agregar más. */
   conArchivos?: boolean;
+  /** Texto del botón principal (por ejemplo «Subir Datacrédito»). */
+  textoBoton?: string;
+  /** Ofrece «Tomar foto» en el celular. */
+  camara?: boolean;
 };
 
 type Carga = {
@@ -44,10 +48,10 @@ type Carga = {
 
 function mensajeDeError(estado: number, cuerpo: string): string {
   if (estado === 413 || /too large|size/i.test(cuerpo)) {
-    return "El archivo supera el tamaño permitido (15 MB).";
+    return "El archivo pesa más de 10 MB. Sube uno más liviano o una foto.";
   }
   if (estado === 415 || /mime|type/i.test(cuerpo)) {
-    return "Ese tipo de archivo no se permite. Carga un PDF o una foto.";
+    return "Ese tipo de archivo no se puede subir. Sube un PDF, un Word, un Excel o una foto (JPG o PNG).";
   }
   if (estado === 400 && /exist|duplicate/i.test(cuerpo)) {
     return "Este archivo ya se estaba cargando. Recarga la página.";
@@ -90,6 +94,8 @@ export function CargadorArchivos({
   confirmar,
   compacto = false,
   conArchivos = false,
+  textoBoton = "Subir documento",
+  camara = true,
 }: CargadorArchivosProps) {
   const router = useRouter();
   const id = useId();
@@ -158,7 +164,9 @@ export function CargadorArchivos({
     if (correctas) {
       toast.success(
         correctas === 1 ? "Archivo cargado." : `${correctas} archivos cargados.`,
-        compacto ? undefined : { description: "Nuestro equipo lo revisará pronto." },
+        compacto
+          ? undefined
+          : { description: "Hemos recibido tu documento. Lo revisaremos pronto." },
       );
       router.refresh();
       // Las correctas ya aparecen en la lista de archivos; aquí quedan solo los errores.
@@ -172,10 +180,10 @@ export function CargadorArchivos({
   const textoPrincipal = ocupado
     ? "Cargando…"
     : conArchivos
-      ? "Agregar más archivos"
+      ? "Agregar otro archivo"
       : compacto
         ? "Cargar archivo"
-        : "Elegir archivos";
+        : textoBoton;
 
   return (
     <div className="space-y-3">
@@ -208,50 +216,55 @@ export function CargadorArchivos({
           </Button>
         ) : (
           <div className="flex flex-col gap-2 sm:flex-row">
-            {/* En el celular: cámara primero; en el computador: elegir archivos. */}
+            {/* En el celular: cámara primero (si aplica); en el computador: elegir archivos. */}
+            {camara ? (
+              <Button
+                type="button"
+                size="lg"
+                className="h-14 w-full text-lg sm:flex-1 md:hidden"
+                disabled={ocupado}
+                onClick={() => entradaCamara.current?.click()}
+              >
+                <Camera className="size-6" />
+                Tomar foto
+              </Button>
+            ) : null}
             <Button
               type="button"
               size="lg"
-              className="h-12 w-full text-base sm:flex-1 md:hidden"
-              disabled={ocupado}
-              onClick={() => entradaCamara.current?.click()}
-            >
-              <Camera className="size-5" />
-              Tomar foto
-            </Button>
-            <Button
-              type="button"
-              size="lg"
-              variant="outline"
-              className="h-12 w-full border-primary/40 text-base sm:flex-1 md:hidden"
-              disabled={ocupado}
-              onClick={() => entradaArchivos.current?.click()}
-            >
-              {ocupado ? (
-                <Loader2 className="size-5 animate-spin" />
-              ) : (
-                <FolderUp className="size-5" />
+              variant={camara ? "outline" : "default"}
+              className={cn(
+                "h-14 w-full text-lg sm:flex-1 md:hidden",
+                camara && "border-primary/40",
               )}
-              {ocupado ? textoPrincipal : conArchivos ? "Agregar más" : "Elegir foto o PDF"}
-            </Button>
-            <Button
-              type="button"
-              size="lg"
-              className="hidden h-12 w-full text-base md:inline-flex"
               disabled={ocupado}
               onClick={() => entradaArchivos.current?.click()}
             >
               {ocupado ? (
-                <Loader2 className="size-5 animate-spin" />
+                <Loader2 className="size-6 animate-spin" />
               ) : (
-                <FolderUp className="size-5" />
+                <FolderUp className="size-6" />
+              )}
+              {ocupado ? textoPrincipal : camara ? "Elegir archivo" : textoPrincipal}
+            </Button>
+            <Button
+              type="button"
+              size="lg"
+              className="hidden h-14 w-full text-lg md:inline-flex"
+              disabled={ocupado}
+              onClick={() => entradaArchivos.current?.click()}
+            >
+              {ocupado ? (
+                <Loader2 className="size-6 animate-spin" />
+              ) : (
+                <FolderUp className="size-6" />
               )}
               {textoPrincipal}
             </Button>
           </div>
         )}
         {compacto ? null : (
-          <p className="mt-2 text-center text-xs text-muted-foreground">
+          <p className="mt-2 text-center text-sm text-muted-foreground">
             {FORMATOS_ACEPTADOS}. Puedes elegir varios a la vez
             <span className="hidden md:inline"> o arrastrarlos aquí</span>.
           </p>
@@ -286,7 +299,8 @@ export function CargadorArchivos({
             <li
               key={carga.clave}
               className={cn(
-                "rounded-lg border bg-card p-2.5 text-sm",
+                "rounded-lg border bg-card p-2.5",
+                compacto ? "text-sm" : "text-base",
                 carga.estado === "error" && "border-destructive/30 bg-danger-soft",
               )}
             >

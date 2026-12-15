@@ -18,6 +18,8 @@ export const siteConfig = {
     email: "insolvenciaefectivacolombia@gmail.com",
     city: "Bogotá",
     country: "Colombia",
+    /** Horario de atención que ve el cliente en el portal. */
+    horario: "Lunes a viernes, de 8:00 a. m. a 6:00 p. m.",
   },
   social: {
     instagram: "https://www.instagram.com/insolvencia_efectiva/",

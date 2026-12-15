@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { createClient } from "@/lib/supabase/server";
 
-import { RUTA_INGRESO, rutaInicioPorRol, type Rol } from "./rutas";
+import { esRolEquipo, RUTA_INGRESO, rutaInicioPorRol, type Rol } from "./rutas";
 
 export type UsuarioSesion = {
   id: string;
@@ -50,6 +50,13 @@ export async function requerirUsuario(): Promise<UsuarioSesion> {
 export async function requerirAdmin(): Promise<UsuarioSesion> {
   const usuario = await requerirUsuario();
   if (usuario.rol !== "admin") redirect(rutaInicioPorRol(usuario.rol));
+  return usuario;
+}
+
+/** Administrador o abogado: las secciones del panel que comparten (documentos y expedientes). */
+export async function requerirEquipo(): Promise<UsuarioSesion> {
+  const usuario = await requerirUsuario();
+  if (!esRolEquipo(usuario.rol)) redirect(rutaInicioPorRol(usuario.rol));
   return usuario;
 }
 
