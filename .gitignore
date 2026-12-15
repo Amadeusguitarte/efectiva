@@ -52,3 +52,10 @@ Thumbs.db
 /*.doc
 /*.pdf
 /Notas
+# También los que se dejan en docs/ como referencia (propuestas, matrices, planes).
+/docs/*.xlsx
+/docs/*.xls
+/docs/*.csv
+/docs/*.docx
+/docs/*.doc
+/docs/*.pdf

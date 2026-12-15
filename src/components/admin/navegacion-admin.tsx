@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Columns3,
   ExternalLink,
+  FileText,
   LayoutDashboard,
   Mail,
   Menu,
@@ -25,7 +26,6 @@ import { useId, useState, type ReactNode } from "react";
 
 import isotipo from "@/assets/images/isotipo.png";
 import { Logo } from "@/components/marca/logo";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -37,6 +37,10 @@ export type ContadoresMenu = {
   chat: number;
   correo: number;
   tareas: number;
+  /** Documentos que los clientes cargaron y el equipo no ha revisado. */
+  documentos: number;
+  /** Cuotas de honorarios vencidas sin pagar. */
+  pagos: number;
 };
 
 type ItemNavegacion = {
@@ -90,12 +94,22 @@ const GRUPOS: GrupoNavegacion[] = [
     ],
   },
   {
+    titulo: "Gestión",
+    items: [
+      {
+        nombre: "Documentos",
+        href: "/admin/documentos",
+        icono: FileText,
+        contador: "documentos",
+      },
+      { nombre: "Pagos", href: "/admin/pagos", icono: CalendarClock, contador: "pagos" },
+    ],
+  },
+  {
     titulo: "Sistema",
     items: [{ nombre: "Configuración", href: "/admin/configuracion", icono: Settings }],
   },
 ];
-
-const PROXIMAMENTE = [{ nombre: "Programación de pagos", icono: CalendarClock }];
 
 const ESTILO_TITULO_GRUPO =
   "px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase";
@@ -332,39 +346,6 @@ function Enlaces({
           )}
         </div>
       ))}
-
-      <div className={cn("grid gap-1", minimizado ? "mt-2" : "mt-5")}>
-        <p className={minimizado ? "sr-only" : ESTILO_TITULO_GRUPO}>Próximamente</p>
-        {minimizado ? <SeparadorMinimizado /> : null}
-        <ul className={cn("grid gap-1", minimizado && "justify-items-center")}>
-          {PROXIMAMENTE.map(({ nombre, icono: Icono }) => (
-            <li key={nombre}>
-              <TooltipMenu minimizado={minimizado} contenido={`${nombre} · Próximamente`}>
-                {/* Solo con el menú minimizado recibe foco, para poder leer su nombre en el tooltip. */}
-                <span
-                  tabIndex={minimizado ? 0 : undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground/60",
-                    minimizado && cn("size-9 justify-center px-0 py-0", ESTILO_FOCO),
-                  )}
-                >
-                  <Icono className="size-4 shrink-0" aria-hidden />
-                  {minimizado ? (
-                    <span className="sr-only">{nombre} (próximamente, fase 3)</span>
-                  ) : (
-                    <>
-                      <span className="flex-1">{nombre}</span>
-                      <Badge variant="outline" className="text-[10px] font-normal">
-                        Fase 3
-                      </Badge>
-                    </>
-                  )}
-                </span>
-              </TooltipMenu>
-            </li>
-          ))}
-        </ul>
-      </div>
 
       <TooltipMenu minimizado={minimizado} contenido="Ver sitio web">
         <Link

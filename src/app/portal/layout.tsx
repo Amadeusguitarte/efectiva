@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Logo } from "@/components/marca/logo";
 import { MenuUsuario } from "@/components/plataforma/menu-usuario";
+import { NavegacionPortal } from "@/components/portal/navegacion-portal";
 import { enlacesLegales } from "@/config/navegacion";
 import { siteConfig } from "@/config/site";
 import { requerirCliente } from "@/lib/auth/sesion";
@@ -26,6 +27,7 @@ export default async function PortalLayout({ children }: LayoutProps<"/portal">)
             avatarUrl={usuario.avatarUrl}
           />
         </div>
+        <NavegacionPortal />
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 md:py-10">{children}</main>

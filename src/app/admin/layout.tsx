@@ -26,6 +26,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     chat: resumenCrm?.sinResponderChat ?? 0,
     correo: resumenCrm?.sinResponderCorreo ?? 0,
     tareas: resumenCrm?.tareasVencidas ?? 0,
+    documentos: 0,
+    pagos: 0,
   };
   // Minimizado y tamaño del menú lateral: se leen aquí para no parpadear al recargar.
   const preferenciaMenu = leerPreferenciaMenu(almacenCookies.get(COOKIE_MENU_ADMIN)?.value);
