@@ -113,11 +113,19 @@ La IA no responde mensajes y no hay ninguna función de respuesta automática vi
 
 ### Railway: segundo servicio «worker»
 
-1. En el proyecto de Railway: **New → GitHub Repo → el mismo repositorio**. Nómbralo `worker`.
-2. Settings → Build: define la variable `RAILWAY_DOCKERFILE_PATH=Dockerfile.worker` (o en Settings → Config-as-code apunta a `railway.worker.json`).
-3. Variables: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `CRM_CLAVE_CIFRADO`.
-4. No necesita dominio ni puerto. Deploy Latest Commit y revisa los logs: debe decir «Worker en marcha».
-5. En el servicio web agrega también `CRM_CLAVE_CIFRADO` (el mismo valor) y vuelve a desplegar.
+1. En el proyecto de Railway: **New → GitHub Repo → el mismo repositorio**. Nómbralo `worker` (_Settings_ → nombre del servicio).
+2. _Variables → Raw Editor_:
+   ```
+   RAILWAY_DOCKERFILE_PATH=Dockerfile.worker
+   NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
+   CRM_CLAVE_CIFRADO=${{efectiva.CRM_CLAVE_CIFRADO}}
+   SUPABASE_SECRET_KEY=<secret key de Supabase>
+   ```
+   `${{efectiva.…}}` toma el valor del servicio web, así las dos claves siempre coinciden.
+3. _Settings_: región **US West** (la de la base de datos), sin dominio ni puerto. Recomendado: _Restart Policy_ → **Always** y _Watch Paths_ (`/worker/**`, `/src/lib/crm/**`, `/src/types/**`, `/package*.json`, `/Dockerfile.worker`) para que WhatsApp no se reinicie con cada cambio de la web.
+4. _Deploy_ y revisa los logs: debe decir «Worker en marcha».
+
+La configuración de cada servicio vive en el panel de Railway, no en el repositorio: Railway dejó de admitir `railway.json` (_Config as Code_) para servicios nuevos y deja de leerlo en todos el 1 de enero de 2027. Un `railway.json` en la raíz, además, se aplicaría a los dos servicios y haría que el worker construyera el `Dockerfile` de la web.
 
 En local: `npm run worker` (lee `.env.local`).
 

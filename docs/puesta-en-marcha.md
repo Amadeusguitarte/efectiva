@@ -133,7 +133,7 @@ La clave publicable puede estar en el navegador: la seguridad la garantiza RLS. 
 
 La aplicación se publica como contenedor Docker: `Dockerfile` en la raíz y Next.js en modo `standalone`. Railway construye la imagen en cada push a `main` y la mantiene siempre encendida, sin arranques en frío.
 
-1. En [railway.com](https://railway.com) crea un proyecto → _Deploy from GitHub repo_ → `Amadeusguitarte/efectiva`, rama `main`. Railway detecta el `Dockerfile` y lee `railway.json` (comprobación de salud en `/api/salud` y reinicio automático si falla).
+1. En [railway.com](https://railway.com) crea un proyecto → _Deploy from GitHub repo_ → `Amadeusguitarte/efectiva`, rama `main`. Railway detecta el `Dockerfile` de la raíz. En _Settings → Deploy_ pon **Healthcheck Path** `/api/salud` (Railway solo da por bueno un despliegue cuando esa ruta responde). La configuración vive en el panel: el repositorio no lleva `railway.json`, porque Railway lo dejó de admitir para servicios nuevos (deja de leerlo el 1 de enero de 2027) y se aplicaría también al worker.
 2. En el servicio, _Settings → Region_: **US West**, la más cercana a la base de datos (el proyecto de Supabase está en `us-west-2`, Oregón). Cada página hace varias consultas seguidas a Supabase, así que importa más la distancia servidor ↔ base que la distancia usuario ↔ servidor: desde US East cada consulta cruza el país (~70 ms ida y vuelta).
 3. _Variables_: agrega las de la sección 4. Las `NEXT_PUBLIC_*` se incrustan durante el build; Railway las pasa como _build args_ porque el `Dockerfile` las declara con `ARG`. Cambiar una variable requiere un nuevo despliegue (_Deploy → Redeploy_).
 4. _Settings → Networking → Generate Domain_: obtienes `https://<servicio>.up.railway.app`. Úsala en `NEXT_PUBLIC_SITE_URL` y en las _Redirect URLs_ de Supabase (sección 2.1) para probar todo antes de tocar el dominio.
@@ -150,8 +150,8 @@ La aplicación se publica como contenedor Docker: `Dockerfile` en la raíz y Nex
 El CRM necesita un segundo servicio en el mismo proyecto de Railway, creado desde el mismo repositorio:
 
 1. _New → GitHub Repo_ → `Amadeusguitarte/efectiva`. Nómbralo `worker`.
-2. _Variables_: `RAILWAY_DOCKERFILE_PATH=Dockerfile.worker`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` (Supabase → _Project Settings → API Keys → secret key_) y `CRM_CLAVE_CIFRADO` (el mismo valor que en el servicio web).
-3. No necesita dominio. Despliega (_Deploy Latest Commit_) y comprueba en los logs «Worker en marcha».
+2. _Variables_: `RAILWAY_DOCKERFILE_PATH=Dockerfile.worker`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` (Supabase → _Project Settings → API Keys → secret key_) y `CRM_CLAVE_CIFRADO` (el mismo valor que en el servicio web; puedes escribir `${{efectiva.CRM_CLAVE_CIFRADO}}`).
+3. Región **US West**, sin dominio. Despliega y comprueba en los logs «Worker en marcha». Detalles en [docs/crm.md](crm.md).
 4. Aplica la migración `20260925120000_crm.sql` (sección 1) si aún no lo hiciste y conecta WhatsApp y el correo desde _Panel → Configuración_, donde están los instructivos.
 
 ## 6. GitHub

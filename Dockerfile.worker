@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # Worker del CRM (WhatsApp por QR y correo). En Railway es un segundo servicio del mismo
-# repositorio: en su configuración usa este archivo (RAILWAY_DOCKERFILE_PATH=Dockerfile.worker
-# o el archivo railway.worker.json). No expone puertos.
+# repositorio que usa este archivo con la variable RAILWAY_DOCKERFILE_PATH=Dockerfile.worker.
+# No expone puertos.
 
 FROM node:24-alpine AS base
 ENV NODE_ENV=production
