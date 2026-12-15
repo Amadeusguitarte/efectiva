@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { obtenerOrigen } from "@/lib/auth/origen";
 import { rutaSegura } from "@/lib/auth/rutas";
 import { createClient } from "@/lib/supabase/server";
 
@@ -8,7 +9,9 @@ import { createClient } from "@/lib/supabase/server";
  * entra es del equipo, el portal lo redirige al panel.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  // Detrás de Railway, request.nextUrl.origin es la dirección interna (0.0.0.0:8080).
+  const origen = await obtenerOrigen();
   const codigo = searchParams.get("code");
   const siguiente = rutaSegura(searchParams.get("siguiente")) ?? "/portal";
 
@@ -16,10 +19,10 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(codigo);
     if (!error) {
-      return NextResponse.redirect(new URL(siguiente, origin));
+      return NextResponse.redirect(new URL(siguiente, origen));
     }
     console.error("Error al completar el inicio de sesión:", error.message);
   }
 
-  return NextResponse.redirect(new URL("/ingresar?error=auth", origin));
+  return NextResponse.redirect(new URL("/ingresar?error=auth", origen));
 }

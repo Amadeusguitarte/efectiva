@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
+import { obtenerOrigen } from "@/lib/auth/origen";
 import { obtenerUsuario } from "@/lib/auth/sesion";
 import { BUCKET_DOCUMENTOS_CLIENTES } from "@/lib/documentos/archivos";
 import { createClient } from "@/lib/supabase/server";
@@ -28,7 +29,7 @@ export async function GET(
 
   const usuario = await obtenerUsuario();
   if (!usuario) {
-    const login = new URL("/ingresar", request.nextUrl.origin);
+    const login = new URL("/ingresar", await obtenerOrigen());
     login.searchParams.set("siguiente", request.nextUrl.pathname);
     return NextResponse.redirect(login);
   }
