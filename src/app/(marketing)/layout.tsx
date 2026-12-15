@@ -1,5 +1,6 @@
 import { Analytics } from "@/components/marketing/analytics";
 import { BotonWhatsApp } from "@/components/marketing/boton-whatsapp";
+import { RevelarAlDesplazar } from "@/components/marketing/revelar-al-desplazar";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
 
@@ -16,6 +17,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       <main id="contenido">{children}</main>
       <SiteFooter />
       <BotonWhatsApp />
+      <RevelarAlDesplazar />
       <Analytics />
     </>
   );

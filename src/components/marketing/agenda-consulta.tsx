@@ -37,7 +37,7 @@ export function AgendaConsulta() {
   return (
     <section id={SECCIONES.agenda} className="bg-background py-20">
       <div className="container-page px-4">
-        <div className="mb-16 text-center">
+        <div data-aparecer className="mb-16 text-center">
           <h2 className="mb-4 text-3xl font-bold text-foreground md:text-5xl">
             Agenda tu consulta gratuita
           </h2>
@@ -47,7 +47,7 @@ export function AgendaConsulta() {
         </div>
 
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 lg:grid-cols-12">
-          <div className="space-y-8 lg:col-span-4">
+          <div data-aparecer className="space-y-8 lg:col-span-4">
             <Card className="relative gap-0 overflow-hidden border-primary/20 p-6 shadow-elegant">
               <div
                 aria-hidden
@@ -99,7 +99,10 @@ export function AgendaConsulta() {
             </div>
           </div>
 
-          <div className="min-h-[600px] rounded-2xl border bg-card p-4 shadow-soft lg:col-span-8">
+          <div
+            data-aparecer
+            className="min-h-[600px] rounded-2xl border bg-card p-4 shadow-soft lg:col-span-8"
+          >
             <Suspense fallback={<Skeleton className="h-[650px] w-full rounded-xl" />}>
               <CalendlyEmbed />
             </Suspense>

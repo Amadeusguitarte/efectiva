@@ -42,7 +42,7 @@ export function Beneficios() {
       <Image src={patronFondo} alt="" fill sizes="100vw" className="z-0 object-cover opacity-5" />
 
       <div className="relative z-10 container-page px-4">
-        <div className="mb-16 text-center">
+        <div data-aparecer className="mb-16 text-center">
           <h2 className="mb-6 text-3xl font-bold text-foreground md:text-5xl">¿Qué hacemos?</h2>
           <div className="mx-auto max-w-4xl space-y-4 text-lg leading-relaxed text-muted-foreground">
             <p>
@@ -63,7 +63,7 @@ export function Beneficios() {
 
         <ul className="mx-auto grid max-w-7xl grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           {beneficios.map(({ icono: Icono, titulo, descripcion }) => (
-            <li key={titulo}>
+            <li key={titulo} data-aparecer>
               <Card className="h-full gap-0 p-6 text-center shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-elegant">
                 <div className="mx-auto mb-4 inline-flex size-16 items-center justify-center rounded-full bg-primary/10">
                   <Icono className="size-8 text-primary" />

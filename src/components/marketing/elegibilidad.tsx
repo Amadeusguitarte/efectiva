@@ -29,7 +29,7 @@ export function Elegibilidad() {
   return (
     <section id={SECCIONES.elegibilidad} className="relative overflow-hidden bg-white py-24">
       <div className="relative z-10 container-page px-4">
-        <div className="mx-auto mb-16 max-w-4xl text-center">
+        <div data-aparecer className="mx-auto mb-16 max-w-4xl text-center">
           <h2 className="mb-6 text-3xl leading-tight font-bold text-foreground md:text-5xl">
             ¿Quién puede acogerse al proceso de{" "}
             <span className="text-primary italic">insolvencia?</span>
@@ -50,22 +50,24 @@ export function Elegibilidad() {
 
         <ul className="mb-16 grid grid-cols-1 gap-8 md:grid-cols-3">
           {requisitos.map(({ icono: Icono, titulo, descripcion, color }) => (
-            <li
-              key={titulo}
-              className="group rounded-[2.5rem] border bg-white p-8 shadow-soft transition-all duration-500 hover:-translate-y-2 hover:shadow-elegant"
-            >
-              <div
-                className={`mb-6 flex size-16 items-center justify-center rounded-2xl transition-transform duration-500 group-hover:scale-110 ${color}`}
-              >
-                <Icono className="size-8" />
+            <li key={titulo} data-aparecer>
+              <div className="group h-full rounded-[2.5rem] border bg-white p-8 shadow-soft transition-all duration-500 hover:-translate-y-2 hover:shadow-elegant">
+                <div
+                  className={`mb-6 flex size-16 items-center justify-center rounded-2xl transition-transform duration-500 group-hover:scale-110 ${color}`}
+                >
+                  <Icono className="size-8" />
+                </div>
+                <h3 className="mb-3 text-xl font-bold text-foreground">{titulo}</h3>
+                <p className="leading-relaxed text-muted-foreground">{descripcion}</p>
               </div>
-              <h3 className="mb-3 text-xl font-bold text-foreground">{titulo}</h3>
-              <p className="leading-relaxed text-muted-foreground">{descripcion}</p>
             </li>
           ))}
         </ul>
 
-        <div className="relative mx-auto max-w-3xl overflow-hidden rounded-[3rem] border border-primary/10 bg-surface-blue p-8 text-center md:p-12">
+        <div
+          data-aparecer
+          className="relative mx-auto max-w-3xl overflow-hidden rounded-[3rem] border border-primary/10 bg-surface-blue p-8 text-center md:p-12"
+        >
           <div
             aria-hidden
             className="absolute top-0 right-0 size-32 translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-3xl"

@@ -128,6 +128,9 @@ export function Proceso() {
   const refsPasos = useRef<(HTMLLIElement | null)[]>([]);
 
   useEffect(() => {
+    // El paso activo es el que cruza una franja fina a media pantalla. Con un
+    // umbral de área, un paso más alto que la zona observada (en móvil) nunca
+    // llegaba a activarse y el resaltado saltaba entre pasos.
     const observer = new IntersectionObserver(
       (entradas) => {
         for (const entrada of entradas) {
@@ -136,7 +139,7 @@ export function Proceso() {
           if (indice !== -1) setPasoActivo(indice);
         }
       },
-      { threshold: 0.6, rootMargin: "-10% 0px -40% 0px" },
+      { rootMargin: "-45% 0px -54% 0px" },
     );
 
     for (const elemento of refsPasos.current) {
@@ -154,7 +157,7 @@ export function Proceso() {
 
       <div className="relative z-10 container-page px-4">
         <div className="flex flex-col gap-12 lg:flex-row lg:gap-20">
-          <div className="relative mb-12 lg:mb-0 lg:w-[45%]">
+          <div data-aparecer className="relative mb-12 lg:mb-0 lg:w-[45%]">
             <div className="space-y-8 pb-12 lg:sticky lg:top-36">
               <h2 className="text-3xl leading-tight font-bold tracking-tight text-foreground md:text-5xl">
                 ¿Cómo funciona el proceso de insolvencia con nosotros?
@@ -218,42 +221,47 @@ export function Proceso() {
                         refsPasos.current[indice] = elemento;
                       }}
                       className={cn(
-                        "transition-all duration-700",
-                        activo ? "scale-100 opacity-100" : "scale-95 opacity-30 blur-[1px]",
+                        "transition-[opacity,scale] duration-700 ease-out",
+                        activo ? "scale-100 opacity-100" : "scale-[0.97] opacity-40",
                       )}
                     >
-                      <article
-                        className={cn(
-                          "overflow-hidden rounded-[2rem] border bg-white p-6 transition-all duration-500 md:p-10",
-                          activo
-                            ? "border-primary/40 shadow-elegant ring-4 ring-primary/5"
-                            : "shadow-soft",
-                        )}
-                      >
-                        <div className="flex flex-col gap-6">
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="flex items-center gap-6">
-                              <span className="text-3xl font-black text-primary italic opacity-40 md:text-5xl">
-                                {indice + 1}
-                              </span>
-                              <h3 className="text-xl leading-tight font-bold text-primary md:text-3xl">
-                                {titulo}
-                              </h3>
+                      <div data-aparecer>
+                        <article
+                          className={cn(
+                            "overflow-hidden rounded-[2rem] border bg-white p-6 transition-all duration-500 md:p-10",
+                            activo
+                              ? "border-primary/40 shadow-elegant ring-4 ring-primary/5"
+                              : "shadow-soft",
+                          )}
+                        >
+                          <div className="flex flex-col gap-6">
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="flex items-center gap-6">
+                                <span className="text-3xl font-black text-primary italic opacity-40 md:text-5xl">
+                                  {indice + 1}
+                                </span>
+                                <h3 className="text-xl leading-tight font-bold text-primary md:text-3xl">
+                                  {titulo}
+                                </h3>
+                              </div>
+                              <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-inner md:size-20">
+                                <Icono className="size-8 md:size-10" />
+                              </div>
                             </div>
-                            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-inner md:size-20">
-                              <Icono className="size-8 md:size-10" />
-                            </div>
+                            <div className="h-px w-full bg-border/50" />
+                            <div className="text-muted-foreground">{contenido}</div>
                           </div>
-                          <div className="h-px w-full bg-border/50" />
-                          <div className="text-muted-foreground">{contenido}</div>
-                        </div>
-                      </article>
+                        </article>
+                      </div>
                     </li>
                   );
                 })}
               </ol>
 
-              <div className="min-w-0 space-y-8 rounded-[2rem] border-2 border-primary/20 bg-white p-8 text-center shadow-elegant md:p-10">
+              <div
+                data-aparecer
+                className="min-w-0 space-y-8 rounded-[2rem] border-2 border-primary/20 bg-white p-8 text-center shadow-elegant md:p-10"
+              >
                 <h3 className="text-2xl font-bold text-foreground md:text-3xl">
                   Tu situación tiene solución
                 </h3>
@@ -294,7 +302,7 @@ export function Proceso() {
                         )}
                       />
                       {pasoActivo === indice ? (
-                        <div className="absolute left-8 animate-in rounded-lg bg-primary px-4 py-2 text-[10px] font-bold tracking-tighter whitespace-nowrap text-primary-foreground uppercase shadow-lg fade-in slide-in-from-left-4">
+                        <div className="absolute left-8 animate-in rounded-lg bg-primary px-4 py-2 text-[10px] font-bold tracking-tighter whitespace-nowrap text-primary-foreground uppercase shadow-lg duration-500 ease-out fade-in slide-in-from-left-2">
                           Paso {indice + 1}
                         </div>
                       ) : null}
