@@ -64,7 +64,7 @@ export type DocumentoCliente = {
 
 const COLUMNAS_DOCUMENTO = `id, tipo, nombre, referencia, instrucciones, obligatorio, orden, origen, estado,
   motivo_rechazo, observacion, observacion_at, respuestas, respondido_at, cargado_at, revisado_at,
-  documentos_archivos(id, nombre_original, tipo_mime, tamano, subido_por, created_at)`;
+  revisado_por, documentos_archivos(id, nombre_original, tipo_mime, tamano, subido_por, created_at)`;
 
 type FilaDocumento = {
   id: string;
@@ -83,6 +83,7 @@ type FilaDocumento = {
   respondido_at: string | null;
   cargado_at: string | null;
   revisado_at: string | null;
+  revisado_por: string | null;
   documentos_archivos: {
     id: string;
     nombre_original: string;
@@ -201,6 +202,11 @@ export type DocumentoPortal = DocumentoCliente & {
   recursos: RecursosVisibles;
   /** Solo en el informe de causas: la última redacción con IA. */
   redaccion: RedaccionInforme | null;
+  /**
+   * Puede cambiar sus respuestas: el documento no está completo, o lo completó él mismo
+   * respondiendo «No» (lo que aprobó el equipo ya no se cambia).
+   */
+  respuestaEditable: boolean;
 };
 
 export type MisDocumentos =
@@ -269,6 +275,7 @@ export async function obtenerMisDocumentos(): Promise<MisDocumentos> {
     ...aDocumento(fila, usuario.id),
     recursos: recursosVisibles(fila.tipo, recursos[fila.tipo]),
     redaccion: ultimaPorDocumento.get(fila.id) ?? null,
+    respuestaEditable: fila.estado !== "aprobado" || fila.revisado_por === usuario.id,
   }));
   return {
     estado: "ok",

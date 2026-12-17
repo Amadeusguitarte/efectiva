@@ -4,6 +4,7 @@ import type { Metadata, Route } from "next";
 import { TarjetaDocumentosPendientes } from "@/components/documentos/tarjeta-documentos-pendientes";
 import { TarjetaProximoPago } from "@/components/pagos/portal/tarjeta-proximo-pago";
 import { ConsentimientoDatos } from "@/components/portal/consentimiento-datos";
+import { FranjaPortal } from "@/components/portal/franja-portal";
 import { ProgresoPropuesta } from "@/components/portal/progreso-propuesta";
 import { EstadoBadge } from "@/components/propuestas/estado-badge";
 import { HistorialPropuesta } from "@/components/propuestas/historial-propuesta";
@@ -55,11 +56,26 @@ function TarjetaContacto() {
   );
 }
 
+function Encabezado({ className }: { className?: string }) {
+  return (
+    <FranjaPortal
+      titulo="Mi proceso"
+      descripcion="Aquí puedes seguir el avance de tu propuesta legal."
+      className={className}
+    />
+  );
+}
+
 export default async function PortalPage() {
   const { usuario, consentimientoVigente, cliente, propuesta, eventos } = await obtenerMiProceso();
 
   if (!consentimientoVigente) {
-    return <ConsentimientoDatos />;
+    return (
+      <>
+        <Encabezado />
+        <ConsentimientoDatos />
+      </>
+    );
   }
 
   const saludo = `Hola, ${primerNombre(cliente?.nombre ?? usuario.nombre)}`;
@@ -67,7 +83,8 @@ export default async function PortalPage() {
   if (!cliente || !propuesta) {
     return (
       <div className="grid grid-cols-1 gap-6">
-        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{saludo}</h1>
+        <Encabezado className="mb-0" />
+        <p className="text-2xl font-bold text-portal-titulo md:text-3xl">{saludo}</p>
         <Alert>
           <CircleAlert />
           <AlertTitle>Estamos preparando tu expediente</AlertTitle>
@@ -90,10 +107,8 @@ export default async function PortalPage() {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{saludo}</h1>
-        <p className="text-muted-foreground">Aquí puedes seguir el avance de tu propuesta legal.</p>
-      </div>
+      <Encabezado className="mb-0" />
+      <p className="text-2xl font-bold text-portal-titulo md:text-3xl">{saludo}</p>
 
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

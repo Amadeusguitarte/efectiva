@@ -88,7 +88,7 @@ export function PreguntaProcesos({
         </p>
       ) : guardado === false ? (
         <p className="text-base text-muted-foreground">
-          Guardamos que no tienes procesos judiciales. Nuestro equipo lo revisará.
+          Listo: guardamos que no tienes procesos judiciales y este paso quedó completo.
         </p>
       ) : null}
     </div>

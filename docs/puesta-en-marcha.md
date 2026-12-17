@@ -20,6 +20,7 @@ Aplica **todas** las migraciones de `supabase/migrations/`, en orden alfabético
 | `20261215130000_borrado_clientes.sql`                 | Borrado de clientes: historial `clientes_borrados` y la función `borrar_cliente`                        |
 | `20261216100000_rol_abogado_y_estado_en_revision.sql` | Rol `abogado` y estado «En revisión» de los documentos (aplícala sola, antes de la siguiente)           |
 | `20261216110000_asistente_documental.sql`             | «Mis documentos»: lista base de 10, respuestas, avisos del portal, historial, IA del informe y formatos |
+| `20261217100000_respuestas_no_completan.sql`          | Responder «No» (procesos, sociedad conyugal, alimentos) deja el paso Completo, sin «documento recibido» |
 
 Para crear cuentas de abogado (solo ven documentos y expedientes), sigue `docs/documentos-cliente.md` → «Rol abogado».
 

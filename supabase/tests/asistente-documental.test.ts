@@ -365,10 +365,12 @@ describe("carga, revisión y avisos", () => {
 });
 
 describe("documentos con preguntas", () => {
-  it("procesos judiciales: «No» basta; «Sí» pide el formato", async () => {
+  it("procesos judiciales: «No» lo completa; «Sí» pide el formato", async () => {
     const procesos = await documento(clienteAnaId, "procesos_judiciales");
     await responder(anaId, procesos, { tiene: false });
-    expect(await estadoDe(procesos)).toEqual({ estado: "cargado", respondido: true });
+    expect(await estadoDe(procesos)).toEqual({ estado: "aprobado", respondido: true });
+
+    // Se equivocó: puede cambiar su propio «No» aunque haya quedado completo.
 
     await responder(anaId, procesos, { tiene: true });
     expect(await estadoDe(procesos)).toEqual({ estado: "pendiente", respondido: false });
@@ -429,6 +431,31 @@ describe("documentos con preguntas", () => {
     await expect(
       responder(luisId, sociedadLuis, { actual: true, anterior: false }),
     ).rejects.toThrow(/ya fue aprobado/);
+  });
+
+  it("todo «No» queda completo sin «Hemos recibido tu documento»; con información, en revisión", async () => {
+    const procesos = await documento(clienteLuisId, "procesos_judiciales");
+    const alimentos = await documento(clienteLuisId, "obligaciones_alimentarias");
+    const antes = (await avisosDelCliente(luisId)).length;
+
+    await responder(luisId, procesos, { tiene: false });
+    await responder(luisId, alimentos, { tiene: false });
+    expect((await estadoDe(procesos)).estado).toBe("aprobado");
+    expect((await estadoDe(alimentos)).estado).toBe("aprobado");
+    const avisos = (await avisosDelCliente(luisId)).slice(antes);
+    expect(avisos.map((aviso) => aviso.titulo)).not.toContain("Hemos recibido tu documento");
+    expect(avisos.map((aviso) => aviso.titulo)).not.toContain("Tu documento fue aprobado");
+
+    // Cambia a «Sí» con información: vuelve a revisión y se le confirma que llegó.
+    await responder(luisId, alimentos, {
+      tiene: true,
+      obligaciones: [{ beneficiario: "Tomás Gómez", relacion: "Hijo", valor_mensual: 300000 }],
+    });
+    expect((await estadoDe(alimentos)).estado).toBe("cargado");
+    const ultimo = (await avisosDelCliente(luisId)).at(-1);
+    expect(ultimo).toMatchObject({ titulo: "Hemos recibido tus respuestas" });
+    const [equipo] = (await avisosDelEquipo(adminId)).slice(-1);
+    expect(equipo?.cuerpo).toContain("respondió «Obligaciones alimentarias»");
   });
 });
 

@@ -1,3 +1,4 @@
+import { CalendarPlus } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -9,21 +10,31 @@ import {
   FILA_TOTAL,
 } from "@/components/diagnostico/matriz/controles";
 import { TablaDesplazable } from "@/components/diagnostico/matriz/tabla-desplazable";
+import { Button } from "@/components/ui/button";
 import type { FilaControlPagos } from "@/lib/datos/pagos";
 import { formatearPesos } from "@/lib/formato";
 import { formatearDia } from "@/lib/pagos/fechas";
 import { cn } from "cn";
 
-import { EstadoCuentaBadge, textoDiasParaVencer } from "./estados";
+import { EstadoCuentaBadge, SinPlanBadge, textoDiasParaVencer } from "./estados";
 
 const NUMERO = "text-right tabular-nums";
+
+export type ClienteSinPlan = { id: string; nombre: string };
 
 /**
  * Hoja «Control de clientes»: una fila por plan con las columnas del Excel (valor del contrato,
  * cuotas, total a pagar, cuota actual, total pagado, saldo, próximo pago y días). El estado va
- * junto al cliente para que se lea sin desplazar la tabla.
+ * junto al cliente para que se lea sin desplazar la tabla. Al final van los clientes que aún no
+ * tienen plan, con el botón para crearlo.
  */
-export function TablaControl({ filas }: { filas: readonly FilaControlPagos[] }) {
+export function TablaControl({
+  filas,
+  sinPlan = [],
+}: {
+  filas: readonly FilaControlPagos[];
+  sinPlan?: readonly ClienteSinPlan[];
+}) {
   const total = (campo: (fila: FilaControlPagos) => number) =>
     filas
       .filter((fila) => fila.resumen.estado !== "cancelado")
@@ -153,25 +164,56 @@ export function TablaControl({ filas }: { filas: readonly FilaControlPagos[] }) 
               </tr>
             );
           })}
+          {sinPlan.map((cliente, indice) => (
+            <tr
+              key={cliente.id}
+              className={cn(FILA_TABLA, "transition-colors hover:bg-hoja-etiqueta/60")}
+            >
+              <td className={cn(CELDA_TABLA, NUMERO, "text-muted-foreground")}>
+                {filas.length + indice + 1}
+              </td>
+              <th scope="row" className={cn(CELDA_TABLA, "min-w-36 text-left font-semibold")}>
+                <Link
+                  href={`/admin/pagos/clientes/${cliente.id}` as Route}
+                  className="text-hoja-titulo underline-offset-2 hover:underline focus-visible:underline"
+                >
+                  {cliente.nombre}
+                </Link>
+              </th>
+              <td className={cn(CELDA_TABLA, "whitespace-nowrap")}>
+                <SinPlanBadge />
+              </td>
+              <td colSpan={9} className={CELDA_TABLA}>
+                <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+                  <Link href={`/admin/pagos/clientes/${cliente.id}` as Route}>
+                    <CalendarPlus aria-hidden />
+                    Crear plan de pagos
+                  </Link>
+                </Button>
+              </td>
+            </tr>
+          ))}
         </tbody>
-        <tfoot>
-          <tr className={FILA_TOTAL}>
-            <th scope="row" colSpan={7} className={cn(CELDA_TABLA, "text-left")}>
-              TOTAL
-            </th>
-            <td className={cn(CELDA_TABLA, NUMERO)}>
-              {formatearPesos(total((f) => f.resumen.totalAPagar))}
-            </td>
-            <td className={CELDA_TABLA} />
-            <td className={cn(CELDA_TABLA, NUMERO)}>
-              {formatearPesos(total((f) => f.resumen.totalPagado))}
-            </td>
-            <td className={cn(CELDA_TABLA, NUMERO)}>
-              {formatearPesos(total((f) => f.resumen.saldo))}
-            </td>
-            <td className={CELDA_TABLA} />
-          </tr>
-        </tfoot>
+        {filas.length ? (
+          <tfoot>
+            <tr className={FILA_TOTAL}>
+              <th scope="row" colSpan={7} className={cn(CELDA_TABLA, "text-left")}>
+                TOTAL
+              </th>
+              <td className={cn(CELDA_TABLA, NUMERO)}>
+                {formatearPesos(total((f) => f.resumen.totalAPagar))}
+              </td>
+              <td className={CELDA_TABLA} />
+              <td className={cn(CELDA_TABLA, NUMERO)}>
+                {formatearPesos(total((f) => f.resumen.totalPagado))}
+              </td>
+              <td className={cn(CELDA_TABLA, NUMERO)}>
+                {formatearPesos(total((f) => f.resumen.saldo))}
+              </td>
+              <td className={CELDA_TABLA} />
+            </tr>
+          </tfoot>
+        ) : null}
       </table>
     </TablaDesplazable>
   );

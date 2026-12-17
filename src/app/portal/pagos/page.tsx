@@ -2,6 +2,7 @@ import { CircleAlert } from "lucide-react";
 import type { Metadata } from "next";
 
 import { EstadoDeCuenta } from "@/components/pagos/portal/estado-de-cuenta";
+import { FranjaPortal } from "@/components/portal/franja-portal";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { obtenerMiEstadoDeCuenta } from "@/lib/datos/pagos";
 
@@ -12,12 +13,11 @@ export default async function MisPagosPage() {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Mis pagos</h1>
-        <p className="text-muted-foreground">
-          Tu estado de cuenta de honorarios: cuotas, fechas y pagos registrados.
-        </p>
-      </div>
+      <FranjaPortal
+        titulo="Mis pagos"
+        descripcion="Tu estado de cuenta: cuotas, fechas y pagos registrados."
+        className="mb-0"
+      />
 
       {cuenta.migracionPendiente ? (
         <Alert>

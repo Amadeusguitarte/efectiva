@@ -3,6 +3,7 @@
 import { Download, ExternalLink, Eye, ListOrdered } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "cn";
 import {
   Dialog,
   DialogContent,
@@ -132,12 +133,14 @@ export function BotonVerEjemplo({ tipo, recursos }: { tipo: string; recursos: Re
 export function BotonDescargarFormato({
   url,
   texto = "Descargar formato",
+  principal = false,
 }: {
   url: string;
   texto?: string;
+  principal?: boolean;
 }) {
   return (
-    <Button asChild variant="outline" className={CLASE_BOTON}>
+    <Button asChild variant={principal ? "default" : "outline"} className={CLASE_BOTON}>
       <a href={url}>
         <Download />
         {texto}
@@ -152,20 +155,31 @@ export function BotonesAyuda({
   nombre,
   recursos,
   incluirFormato = true,
+  enLinea = false,
 }: {
   tipo: string;
   nombre: string;
   recursos: RecursosVisibles;
   incluirFormato?: boolean;
+  /** En fila (sub-fila del documento): el primer botón, formato o sitio, va resaltado. */
+  enLinea?: boolean;
 }) {
   const formato = incluirFormato ? recursos.formatoUrl : null;
   const hayAlgo = formato || recursos.ejemploUrl || recursos.sitio || recursos.guia.length;
   if (!hayAlgo) return null;
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      {formato ? <BotonDescargarFormato url={formato} /> : null}
+    <div
+      className={cn(
+        enLinea
+          ? "grid gap-2 sm:flex sm:flex-wrap [&>*]:sm:min-w-44 [&>*]:sm:justify-center"
+          : "grid gap-2 sm:grid-cols-2",
+      )}
+    >
+      {formato ? <BotonDescargarFormato url={formato} principal={enLinea} /> : null}
       <BotonVerEjemplo tipo={tipo} recursos={recursos} />
-      {recursos.sitio ? <BotonIrAlSitio url={recursos.sitio.url} /> : null}
+      {recursos.sitio ? (
+        <BotonIrAlSitio url={recursos.sitio.url} grande={enLinea && !formato} />
+      ) : null}
       {recursos.guia.length ? (
         <GuiaPasoAPaso nombre={nombre} pasos={recursos.guia} sitio={recursos.sitio?.url ?? null} />
       ) : null}

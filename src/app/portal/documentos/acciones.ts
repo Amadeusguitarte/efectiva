@@ -175,13 +175,20 @@ export async function guardarRespuestas(
   }
 
   refrescarPortal();
-  const pideArchivo =
-    documento.tipo === "procesos_judiciales" && "tiene" in datos.data && datos.data.tiene;
+  const respuesta: Record<string, unknown> = datos.data;
+  // Todo «No»: no hay nada que cargar y el paso queda completo.
+  const todoNo =
+    "tiene" in respuesta
+      ? respuesta.tiene === false
+      : respuesta.actual === false && respuesta.anterior === false;
+  const pideArchivo = documento.tipo === "procesos_judiciales" && !todoNo;
   return {
     ok: true,
-    mensaje: pideArchivo
-      ? "Guardamos tu respuesta. Ahora descarga el formato, llénalo y súbelo."
-      : "Guardamos tus respuestas. Nuestro equipo las revisará.",
+    mensaje: todoNo
+      ? "Listo. Guardamos tu respuesta y este paso quedó completo."
+      : pideArchivo
+        ? "Guardamos tu respuesta. Ahora descarga el formato, llénalo y súbelo."
+        : "Guardamos tus respuestas. Nuestro equipo las revisará.",
   };
 }
 

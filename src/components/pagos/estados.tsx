@@ -106,6 +106,11 @@ export function EstadoCuentaBadge({
   return <Pastilla {...INFO_ESTADO_CUENTA[estado]} className={className} />;
 }
 
+/** Cliente que todavía no tiene plan de pagos. */
+export function SinPlanBadge({ className }: { className?: string }) {
+  return <Pastilla etiqueta="Sin plan" tono="neutral" Icono={CircleDashed} className={className} />;
+}
+
 export function EstadoCuotaBadge({
   estado,
   className,

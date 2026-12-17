@@ -101,6 +101,13 @@
   --clase-cuarta-intenso: #93c47d;
   --clase-quinta-intenso: #6fa8dc;
   --clase-por-verificar-intenso: #999999;
+
+  /* Portal del cliente: panel azul marino, títulos, acento celeste y botón de WhatsApp */
+  --portal-panel: #0b2d5b;
+  --portal-panel-hondo: #061a38;
+  --portal-titulo: #0b2d5b;
+  --portal-acento: #2bb3e6;
+  --portal-whatsapp: #17803f;
 }
 
 @theme inline {
@@ -181,6 +188,11 @@
   --color-crm-avatar-4: var(--crm-avatar-4);
   --color-crm-avatar-5: var(--crm-avatar-5);
   --color-crm-avatar-6: var(--crm-avatar-6);
+  --color-portal-panel: var(--portal-panel);
+  --color-portal-panel-hondo: var(--portal-panel-hondo);
+  --color-portal-titulo: var(--portal-titulo);
+  --color-portal-acento: var(--portal-acento);
+  --color-portal-whatsapp: var(--portal-whatsapp);
 
   /* Tipografía del CRM: PT Sans, la de Kommo. */
   --font-crm: var(--font-pt-sans), var(--font-inter), ui-sans-serif, system-ui, sans-serif;

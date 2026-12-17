@@ -35,12 +35,15 @@ versiona; vive en `docs/`, que `.gitignore` excluye para los `.docx`).
    cliente recibe el aviso «Te pedimos un documento nuevo».
 3. **El cliente completa cada paso.** Archivos de hasta 10 MB: PDF, Word, Excel, JPG o PNG (se
    valida en el navegador antes de subir y otra vez en el servidor). Las respuestas de los
-   formularios se guardan con `documento_guardar_respuestas`, que las valida en la base.
+   formularios se guardan con `documento_guardar_respuestas`, que las valida en la base. Si todas
+   las respuestas son «No» (sin procesos, sin sociedad conyugal, sin obligaciones alimentarias) no
+   hay nada que cargar: el paso queda **Completo** de inmediato. El cliente puede cambiar ese «No»
+   mientras la aprobación venga de su propia respuesta; lo que aprobó el equipo ya no.
 4. **La base cambia el estado y avisa.** Un trigger registra cada acción en
    `documentos_historial` (quién y cuándo) y envía los avisos:
    - al equipo: «Documento por revisar» (campana del panel, con enlace a la ficha);
-   - al cliente (campana del portal): «Hemos recibido tu documento», «Tu documento fue
-     aprobado», «Necesitamos que revises uno de tus documentos», «Tienes una observación en un
+   - al cliente (campana del portal): «Hemos recibido tu documento» (o «Hemos recibido tus
+     respuestas» si solo respondió), «Tu documento fue aprobado» (cuando lo aprueba el equipo), «Necesitamos que revises uno de tus documentos», «Tienes una observación en un
      documento» y, cuando todos los obligatorios están aprobados, «Tu documentación está
      completa».
 5. **El equipo revisa.** Ver, descargar, aprobar, solicitar corrección (con motivo), agregar
@@ -55,7 +58,7 @@ versiona; vive en `docs/`, que `.gitignore` excluye para los `.docx`).
 | `pendiente`   | Pendiente           | Falta que el cliente lo suba o responda.                              |
 | `cargado`     | Cargado             | El cliente lo subió o respondió; espera al equipo.                    |
 | `en_revision` | En revisión         | El equipo lo abrió (al ver un archivo pasa solo) o el informe con IA. |
-| `aprobado`    | Completo            | Correcto. El cliente ya no puede cambiarlo. Cuenta en la barra.       |
+| `aprobado`    | Completo            | Correcto, o respondió «No». Cuenta en la barra.                       |
 | `rechazado`   | Requiere corrección | Tiene un motivo visible; al volver a subir pasa a «Cargado».          |
 
 La barra «X de N completados» cuenta los documentos obligatorios aprobados. Si el cliente quita
@@ -141,6 +144,8 @@ transacción que lo crea):
 
 1. `supabase/migrations/20261216100000_rol_abogado_y_estado_en_revision.sql`
 2. `supabase/migrations/20261216110000_asistente_documental.sql`
+3. `supabase/migrations/20261217100000_respuestas_no_completan.sql` (además deja Completos los
+   documentos que ya se habían respondido con «No»)
 
 La segunda crea la lista base de los 10 documentos para todos los clientes existentes y retira los
 automáticos viejos (de la lista que salía de la matriz) que seguían pendientes y sin archivos.

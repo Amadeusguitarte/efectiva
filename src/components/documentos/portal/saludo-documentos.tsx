@@ -1,9 +1,8 @@
-import { HeartHandshake } from "lucide-react";
+import { Heart, Info } from "lucide-react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { ResumenDocumentos } from "@/lib/documentos/estados";
-import { primerNombre } from "@/lib/formato";
-
-import { ProgresoDocumentos } from "../progreso-documentos";
+import { iniciales, primerNombre } from "@/lib/formato";
 
 function siguientePaso(resumen: ResumenDocumentos): string {
   if (resumen.total > 0 && resumen.aprobados === resumen.total) {
@@ -22,39 +21,47 @@ function siguientePaso(resumen: ResumenDocumentos): string {
   return "Ya recibimos todo. Nuestro equipo está revisando tus documentos.";
 }
 
-/** Saludo del asistente con el avance (Word, secciones 2 y 18). */
+/** Saludo del asistente (Word, secciones 2 y 18) con la tarjeta «Tu tranquilidad…». */
 export function SaludoDocumentos({
   nombre,
+  avatarUrl,
   resumen,
 }: {
   nombre: string;
+  avatarUrl: string | null;
   resumen: ResumenDocumentos;
 }) {
   return (
-    <section className="space-y-5 rounded-2xl border bg-card p-5 sm:p-6">
-      <div className="flex items-start gap-4">
-        <span
-          aria-hidden
-          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-info-soft text-primary"
-        >
-          <HeartHandshake className="size-7" />
-        </span>
-        <div className="space-y-1">
-          <p className="text-xl font-semibold text-foreground sm:text-2xl">
-            Hola, {primerNombre(nombre)}.
-          </p>
-          <p className="text-base text-foreground sm:text-lg">
-            Vamos paso a paso. Si necesitas ayuda, estamos contigo.
-          </p>
-          <p className="text-base text-muted-foreground">
+    <div className="space-y-3">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_17rem]">
+        <section className="flex items-center gap-5 rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
+          <Avatar className="size-20 ring-4 ring-info-soft sm:size-24">
+            {avatarUrl ? <AvatarImage src={avatarUrl} alt="" referrerPolicy="no-referrer" /> : null}
+            <AvatarFallback className="bg-info-soft text-2xl font-bold text-primary">
+              {iniciales(nombre)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="text-2xl font-bold text-portal-titulo sm:text-3xl">
+              Hola, {primerNombre(nombre)}.
+            </p>
+            <p className="text-lg font-semibold text-primary sm:text-xl">Vamos paso a paso.</p>
+            <p className="text-base text-muted-foreground sm:text-lg">
+              Si necesitas ayuda, estamos contigo.
+            </p>
+          </div>
+        </section>
+        <section className="flex items-center gap-4 rounded-2xl border border-primary/15 bg-surface-blue p-5 shadow-xs">
+          <Heart className="size-12 shrink-0 fill-primary text-primary" aria-hidden />
+          <p className="text-lg leading-snug text-portal-titulo">
             Tu tranquilidad también es parte del proceso.
           </p>
-        </div>
+        </section>
       </div>
-      <ProgresoDocumentos resumen={resumen} grande />
-      <p className="rounded-xl bg-surface-soft p-3 text-base text-foreground">
+      <p className="flex items-start gap-3 rounded-xl border border-primary/15 bg-info-soft px-4 py-3 text-base text-foreground">
+        <Info className="mt-0.5 size-5 shrink-0 text-info" aria-hidden />
         {siguientePaso(resumen)}
       </p>
-    </section>
+    </div>
   );
 }
